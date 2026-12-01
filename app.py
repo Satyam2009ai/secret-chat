@@ -1,5 +1,6 @@
 import time
 import uuid
+from datetime import datetime
 from flask import Flask, render_template, request, Response
 from flask_socketio import SocketIO, emit, join_room, leave_room
 
@@ -10,18 +11,22 @@ socketio = SocketIO(
     app,
     cors_allowed_origins="*",
     async_mode="threading",
-    max_http_buffer_size=35 * 1024 * 1024,  # 35 MB (15 MB video + base64 overhead safe)
-    ping_timeout=60,                        # Permission popup par socket drop nahi hoga
+    max_http_buffer_size=35 * 1024 * 1024,
+    ping_timeout=60,
     ping_interval=25
 )
 
-# Pure RAM storage (Zero database)
+# Pure RAM storage (Messages stay until manually deleted)
 rooms = {}
 sid_to_room = {}
 
-MAX_UNSEEN_TEXTS = 60
-MAX_UNSEEN_FILES = 5
-MAX_OFFLINE_FILE_BYTES = 10 * 1024 * 1024  # 10 MB tak unseen photo/video RAM mein wait kar sakti hai
+MAX_HISTORY_TEXTS = 250
+MAX_HISTORY_FILES = 15
+MAX_STORED_FILE_BYTES = 12 * 1024 * 1024
+
+
+def now_hhmm():
+    return datetime.now().strftime("%I:%M %p").lstrip("0")
 
 
 def broadcast_room_status(room_id):
@@ -88,7 +93,7 @@ def handle_join(data):
         rooms[room_id] = {
             'pin': pin,
             'users': {},
-            'unseen': [],
+            'history': [],
             'pending_knock': None
         }
 
@@ -128,46 +133,47 @@ def handle_join(data):
         })
         room['pending_knock'] = None
 
-    unseen_for_me = [item for item in room['unseen'] if item['sender_key'] != my_key]
-    if unseen_for_me:
-        for item in unseen_for_me:
-            if item['kind'] == 'text':
-                emit('receive_message', {
-                    'id': item['id'],
-                    'text': item['text'],
-                    'sender': item['sender'],
-                    'senderSid': item['senderSid'],
-                    'fromRam': True,
-                    'autoHide': item.get('autoHide', False),
-                    'oneTime': False,
-                    'edited': item.get('edited', False),
-                    'replyTo': item.get('replyTo'),
-                    'seen': False
-                })
-            elif item['kind'] == 'sticker':
-                emit('receive_sticker', {
-                    'id': item['id'],
-                    'stickerId': item['stickerId'],
-                    'sender': item['sender'],
-                    'senderSid': item['senderSid'],
-                    'autoHide': item.get('autoHide', False),
-                    'replyTo': item.get('replyTo'),
-                    'seen': False
-                })
-            elif item['kind'] == 'file':
-                emit('receive_file', {
-                    'id': item['id'],
-                    'fileData': item['fileData'],
-                    'fileName': item['fileName'],
-                    'fileType': item['fileType'],
-                    'fileSize': item['fileSize'],
-                    'sender': item['sender'],
-                    'senderSid': item['senderSid'],
-                    'oneTime': False,
-                    'autoHide': item.get('autoHide', False),
-                    'replyTo': item.get('replyTo'),
-                    'seen': False
-                })
+    # Poori chat history wapas load karo (Seen hone par bhi delete nahi hogi, sirf manual delete se hategi)
+    for item in room['history']:
+        if item['kind'] == 'text':
+            emit('receive_message', {
+                'id': item['id'],
+                'text': item['text'],
+                'sender': item['sender'],
+                'senderSid': item['senderSid'],
+                'fromHistory': True,
+                'oneTime': False,
+                'edited': item.get('edited', False),
+                'replyTo': item.get('replyTo'),
+                'seen': item.get('seen', False),
+                'timeStr': item.get('timeStr', '')
+            })
+        elif item['kind'] == 'sticker':
+            emit('receive_sticker', {
+                'id': item['id'],
+                'stickerId': item['stickerId'],
+                'sender': item['sender'],
+                'senderSid': item['senderSid'],
+                'fromHistory': True,
+                'replyTo': item.get('replyTo'),
+                'seen': item.get('seen', False),
+                'timeStr': item.get('timeStr', '')
+            })
+        elif item['kind'] == 'file':
+            emit('receive_file', {
+                'id': item['id'],
+                'fileData': item['fileData'],
+                'fileName': item['fileName'],
+                'fileType': item['fileType'],
+                'fileSize': item['fileSize'],
+                'sender': item['sender'],
+                'senderSid': item['senderSid'],
+                'fromHistory': True,
+                'oneTime': False,
+                'replyTo': item.get('replyTo'),
+                'seen': item.get('seen', False),
+                'timeStr': item.get('timeStr', '')
+            })
 
 
 @socketio.on('send_message')
@@ -178,7 +184,6 @@ def handle_message(data):
         return
 
     text = str(data.get('text', '')).strip()
-    auto_hide = bool(data.get('autoHide', False))
     one_time = bool(data.get('oneTime', False))
     reply_to = sanitize_reply(data.get('replyTo'))
     if not text:
@@ -188,29 +193,31 @@ def handle_message(data):
     sender_name = room['users'].get(sid, 'Partner')
     sender_key = sender_name.lower()
     msg_id = uuid.uuid4().hex[:10]
+    t_str = now_hhmm()
 
     if one_time and len(room['users']) < 2:
-        emit('system_note', {'msg': 'Partner offline hai! 1x Secret Message sirf live hone par bhej sakte ho.'})
+        emit('system_note', {'msg': 'Partner offline hai! 1x Secret Peek sirf live hone par bhej sakte ho.'})
         return
 
     if not one_time:
-        text_items = [x for x in room['unseen'] if x['kind'] in ('text', 'sticker')]
-        if len(text_items) >= MAX_UNSEEN_TEXTS:
-            for idx, x in enumerate(room['unseen']):
+        text_items = [x for x in room['history'] if x['kind'] in ('text', 'sticker')]
+        if len(text_items) >= MAX_HISTORY_TEXTS:
+            for idx, x in enumerate(room['history']):
                 if x['kind'] in ('text', 'sticker'):
-                    room['unseen'].pop(idx)
+                    room['history'].pop(idx)
                     break
 
-        room['unseen'].append({
+        room['history'].append({
             'id': msg_id,
             'kind': 'text',
             'text': text,
             'sender': sender_name,
             'sender_key': sender_key,
             'senderSid': sid,
-            'autoHide': auto_hide,
             'edited': False,
             'replyTo': reply_to,
+            'seen': False,
+            'timeStr': t_str,
             'ts': time.time()
         })
 
@@ -219,12 +226,12 @@ def handle_message(data):
         'text': text,
         'sender': sender_name,
         'senderSid': sid,
-        'fromRam': len(room['users']) < 2,
-        'autoHide': auto_hide,
+        'fromHistory': False,
         'oneTime': one_time,
         'edited': False,
         'replyTo': reply_to,
-        'seen': False
+        'seen': False,
+        'timeStr': t_str
     }, to=room_id)
 
 
@@ -236,7 +243,6 @@ def handle_sticker(data):
         return
 
     sticker_id = str(data.get('stickerId', '')).strip()
-    auto_hide = bool(data.get('autoHide', False))
     reply_to = sanitize_reply(data.get('replyTo'))
     if not sticker_id:
         return
@@ -245,16 +251,18 @@ def handle_sticker(data):
     sender_name = room['users'].get(sid, 'Partner')
     sender_key = sender_name.lower()
     msg_id = uuid.uuid4().hex[:10]
+    t_str = now_hhmm()
 
-    room['unseen'].append({
+    room['history'].append({
         'id': msg_id,
         'kind': 'sticker',
         'stickerId': sticker_id,
         'sender': sender_name,
         'sender_key': sender_key,
         'senderSid': sid,
-        'autoHide': auto_hide,
         'replyTo': reply_to,
+        'seen': False,
+        'timeStr': t_str,
         'ts': time.time()
     })
 
@@ -263,9 +271,10 @@ def handle_sticker(data):
         'stickerId': sticker_id,
         'sender': sender_name,
         'senderSid': sid,
-        'autoHide': auto_hide,
+        'fromHistory': False,
         'replyTo': reply_to,
-        'seen': False
+        'seen': False,
+        'timeStr': t_str
     }, to=room_id)
 
 
@@ -285,14 +294,10 @@ def handle_mark_seen(data):
     viewer_key = viewer_name.lower()
 
     actually_seen = []
-    remaining = []
-    for item in room['unseen']:
-        if item['id'] in msg_ids and item['sender_key'] != viewer_key:
+    for item in room['history']:
+        if item['id'] in msg_ids and item['sender_key'] != viewer_key and not item.get('seen'):
+            item['seen'] = True
             actually_seen.append(item['id'])
-        else:
-            remaining.append(item)
-
-    room['unseen'] = remaining
 
     if actually_seen:
         emit('messages_seen', {
@@ -315,7 +320,7 @@ def handle_edit_message(data):
 
     editor_key = rooms[room_id]['users'].get(sid, '').lower()
 
-    for item in rooms[room_id]['unseen']:
+    for item in rooms[room_id]['history']:
         if item['id'] == msg_id and item['kind'] == 'text' and item['sender_key'] == editor_key:
             item['text'] = new_text
             item['edited'] = True
@@ -338,16 +343,26 @@ def handle_delete_message(data):
     if not msg_id:
         return
 
-    requester_key = rooms[room_id]['users'].get(sid, '').lower()
-    rooms[room_id]['unseen'] = [
-        item for item in rooms[room_id]['unseen']
-        if not (item['id'] == msg_id and item['sender_key'] == requester_key)
+    # Manual delete: dono screens aur RAM history se remove hoga
+    rooms[room_id]['history'] = [
+        item for item in rooms[room_id]['history']
+        if item['id'] != msg_id
     ]
 
     emit('message_deleted', {
         'msgId': msg_id,
         'deletedBy': rooms[room_id]['users'].get(sid, 'Partner')
     }, to=room_id)
+
+
+@socketio.on('clear_all_chat')
+def handle_clear_all():
+    sid = request.sid
+    room_id = sid_to_room.get(sid)
+    if not room_id or room_id not in rooms:
+        return
+    rooms[room_id]['history'].clear()
+    emit('chat_cleared', {}, to=room_id)
 
 
 @socketio.on('send_file')
@@ -362,7 +377,6 @@ def handle_send_file(data):
     file_type = str(data.get('fileType', 'application/octet-stream')).strip()
     file_size = int(data.get('fileSize', 0))
     one_time = bool(data.get('oneTime', False))
-    auto_hide = bool(data.get('autoHide', False))
     reply_to = sanitize_reply(data.get('replyTo'))
 
     if not file_data:
@@ -374,24 +388,25 @@ def handle_send_file(data):
     partner_online = len(room['users']) >= 2
 
     if one_time and not partner_online:
-        emit('system_note', {'msg': 'Partner offline hai! One-Time photo/video sirf live hone par bhej sakte ho.'})
+        emit('system_note', {'msg': 'Partner offline hai! 1x Secret Media sirf live hone par bhej sakte ho.'})
         return
 
-    if not partner_online and file_size > MAX_OFFLINE_FILE_BYTES:
-        emit('system_note', {'msg': 'Partner offline hai! 10 MB se badi file sirf live hone par bhej sakte ho.'})
+    if not partner_online and file_size > MAX_STORED_FILE_BYTES:
+        emit('system_note', {'msg': 'Partner offline hai! 12 MB se badi file sirf live hone par bhej sakte ho.'})
         return
 
     file_id = uuid.uuid4().hex[:10]
+    t_str = now_hhmm()
 
-    if not one_time and file_size <= MAX_OFFLINE_FILE_BYTES:
-        file_items = [x for x in room['unseen'] if x['kind'] == 'file']
-        if len(file_items) >= MAX_UNSEEN_FILES:
-            for idx, x in enumerate(room['unseen']):
+    if not one_time and file_size <= MAX_STORED_FILE_BYTES:
+        file_items = [x for x in room['history'] if x['kind'] == 'file']
+        if len(file_items) >= MAX_HISTORY_FILES:
+            for idx, x in enumerate(room['history']):
                 if x['kind'] == 'file':
-                    room['unseen'].pop(idx)
+                    room['history'].pop(idx)
                     break
 
-        room['unseen'].append({
+        room['history'].append({
             'id': file_id,
             'kind': 'file',
             'fileData': file_data,
@@ -401,8 +416,9 @@ def handle_send_file(data):
             'sender': sender_name,
             'sender_key': sender_key,
             'senderSid': sid,
-            'autoHide': auto_hide,
             'replyTo': reply_to,
+            'seen': False,
+            'timeStr': t_str,
             'ts': time.time()
         })
 
@@ -414,10 +430,11 @@ def handle_send_file(data):
         'fileSize': file_size,
         'sender': sender_name,
         'senderSid': sid,
+        'fromHistory': False,
         'oneTime': one_time,
-        'autoHide': auto_hide,
         'replyTo': reply_to,
-        'seen': False
+        'seen': False,
+        'timeStr': t_str
     }, to=room_id)
 
 
@@ -456,7 +473,7 @@ def handle_knock():
         }
         emit('knock_status', {
             'delivered': False,
-            'msg': 'Partner abhi offline hai! Jaise hi wo room kholenge, alert + unseen SMS mil jayenge.'
+            'msg': 'Partner abhi offline hai! Jaise hi wo room kholenge, alert mil jayega.'
         })
 
 
@@ -536,7 +553,7 @@ def handle_disconnect():
 
         if (
             len(rooms[room_id]['users']) == 0
-            and len(rooms[room_id]['unseen']) == 0
+            and len(rooms[room_id]['history']) == 0
             and rooms[room_id]['pending_knock'] is None
         ):
             rooms.pop(room_id, None)
