@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QuickCalc • Smart Calculator</title>
-  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <script src="[https://cdn.socket.io/4.7.5/socket.io.min.js](https://cdn.socket.io/4.7.5/socket.io.min.js)"></script>
+  <link href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css)" rel="stylesheet" />
   <style>
     :root {
       --accent-1: #ff4ecd;
@@ -141,22 +141,23 @@
     }
     .calc-btn.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; }
 
-    /* ================= 2. ROOM LOGIN ================= */
-    #login-screen { justify-content: center; padding: 28px; gap: 16px; }
+    /* ================= 2. ROOM LOGIN + PERMISSION GATE ================= */
+    #login-screen { justify-content: center; padding: 24px; gap: 13px; overflow-y: auto; }
 
     .vault-badge {
-      width: 78px;
-      height: 78px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      margin: 0 auto 6px;
+      margin: 0 auto 4px;
       background: linear-gradient(135deg, #ff4ecd, #00e5ff);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2rem;
+      font-size: 1.9rem;
       color: #0d1024;
       box-shadow: 0 0 30px rgba(255, 78, 205, 0.5);
       animation: floatPulse 3s ease-in-out infinite;
+      flex-shrink: 0;
     }
 
     @keyframes floatPulse {
@@ -166,7 +167,7 @@
 
     .login-title {
       text-align: center;
-      font-size: 1.7rem;
+      font-size: 1.65rem;
       font-weight: 700;
       background: linear-gradient(90deg, #ff79dc, #5cf2ff);
       -webkit-background-clip: text;
@@ -174,11 +175,49 @@
       -webkit-text-fill-color: transparent;
     }
 
-    .login-sub { text-align: center; font-size: 0.86rem; color: var(--text-dim); margin-bottom: 6px; }
+    .login-sub { text-align: center; font-size: 0.84rem; color: var(--text-dim); }
+
+    .perm-card {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: rgba(255, 214, 0, 0.14);
+      border: 1px solid rgba(255, 214, 0, 0.35);
+      color: #ffe885;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .perm-card.granted {
+      background: rgba(0, 245, 155, 0.15);
+      border-color: rgba(0, 245, 155, 0.45);
+      color: #8dffcf;
+    }
+
+    .perm-card.denied {
+      background: rgba(255, 59, 92, 0.18);
+      border-color: rgba(255, 59, 92, 0.48);
+      color: #ff99aa;
+    }
+
+    .perm-mini-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ff4ecd, #00e5ff);
+      color: #091020;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
     .input-box {
       width: 100%;
-      padding: 15px 18px;
+      padding: 14px 17px;
       border-radius: 18px;
       border: 1px solid var(--glass-border);
       background: rgba(255, 255, 255, 0.08);
@@ -193,12 +232,12 @@
 
     .primary-btn {
       width: 100%;
-      padding: 16px;
+      padding: 15px;
       border: none;
       border-radius: 999px;
       background: linear-gradient(135deg, #00f59b, #00e5ff);
       color: #081221;
-      font-size: 1.05rem;
+      font-size: 1.03rem;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 10px 26px rgba(0, 229, 255, 0.35);
@@ -206,8 +245,9 @@
     }
 
     .primary-btn:active { transform: scale(0.96); }
-    .error-msg { color: #ff7a90; font-size: 0.88rem; text-align: center; min-height: 20px; }
-    .back-calc-link { text-align: center; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; margin-top: 4px; }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error-msg { color: #ff7a90; font-size: 0.85rem; text-align: center; min-height: 20px; line-height: 1.35; }
+    .back-calc-link { text-align: center; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; margin-top: 2px; }
 
     /* ================= 3. WHATSAPP-STYLE CHAT SCREEN ================= */
     #chat-screen { display: flex; flex-direction: column; }
@@ -226,11 +266,11 @@
     .partner-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
 
     .back-btn {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.1);
       color: #fff;
       cursor: pointer;
       display: flex;
@@ -421,7 +461,6 @@
       border-bottom-left-radius: 6px;
     }
 
-    /* Quoted Reply inside Bubble */
     .quoted-reply {
       background: rgba(0, 0, 0, 0.28);
       border-left: 3px solid #00e5ff;
@@ -495,7 +534,6 @@
       text-align: center;
     }
 
-    /* Animated Sticker Card in Chat */
     .sticker-visual {
       width: 128px;
       padding: 12px 10px;
@@ -530,8 +568,7 @@
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     }
 
-    /* Media & File Cards */
-    .chat-img-preview { max-width: 100%; max-height: 240px; border-radius: 14px; display: block; cursor: pointer; margin-bottom: 6px; }
+    .chat-img-preview { max-width: 100%; max-height: 240px; border-radius: 14px; display: block; cursor: pointer; margin-bottom: 6px; object-fit: cover; }
     .chat-video-preview { max-width: 100%; max-height: 220px; border-radius: 12px; display: block; margin-bottom: 6px; background: #000; }
     .chat-audio-preview { width: 220px; max-width: 100%; height: 36px; margin-bottom: 6px; }
 
@@ -580,7 +617,7 @@
     .view-once-card { display: flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 600; padding: 2px 0; }
     .view-once-card.opened { opacity: 0.55; cursor: default; font-style: italic; font-weight: 400; }
 
-    /* Context Strip above Input (Reply / Edit / File) */
+    /* Context Strip above Input */
     .composer-banner {
       padding: 8px 14px;
       background: rgba(24, 28, 58, 0.96);
@@ -648,17 +685,8 @@
       color: #091020;
     }
 
-    .tray-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px 12px;
-    }
-
-    .emoji-grid {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 6px;
-    }
+    .tray-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 
     .emoji-btn {
       background: transparent;
@@ -671,12 +699,7 @@
     }
 
     .emoji-btn:active { transform: scale(1.25); background: rgba(255, 255, 255, 0.12); }
-
-    .sticker-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
+    .sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
     .sticker-pick-btn {
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -697,34 +720,34 @@
     /* Bottom Input Bar */
     .chat-input-bar {
       position: relative;
-      padding: 9px 10px 13px;
+      padding: 9px 9px 13px;
       background: rgba(16, 18, 38, 0.94);
       border-top: 1px solid var(--glass-border);
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
     .msg-input {
       flex: 1;
       min-width: 0;
-      padding: 11px 14px;
+      padding: 10px 13px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       outline: none;
     }
 
     .msg-input::placeholder { color: rgba(255, 255, 255, 0.45); }
 
     .mini-circle-btn {
-      width: 39px;
-      height: 39px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       border: none;
-      font-size: 1rem;
+      font-size: 0.95rem;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -735,17 +758,18 @@
     .mini-circle-btn:active { transform: scale(0.9); }
     .btn-emoji { background: rgba(255, 214, 0, 0.2); color: #ffe066; }
     .btn-attach { background: rgba(255, 78, 205, 0.22); color: #ff9be4; }
+    .btn-rec-vid { background: rgba(255, 59, 92, 0.25); color: #ff7a90; }
 
     .send-wrap { position: relative; flex-shrink: 0; }
 
     .send-circle-btn {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: none;
       background: linear-gradient(135deg, #00f59b, #00e5ff);
       color: #061422;
-      font-size: 1.05rem;
+      font-size: 1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -786,9 +810,9 @@
 
     .send-popup {
       position: absolute;
-      bottom: 56px;
+      bottom: 54px;
       right: 0;
-      width: 210px;
+      width: 215px;
       background: rgba(18, 20, 44, 0.97);
       border: 1px solid rgba(255, 78, 205, 0.45);
       border-radius: 18px;
@@ -858,11 +882,7 @@
       text-overflow: ellipsis;
     }
 
-    .action-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
+    .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
     .sheet-btn {
       padding: 12px 14px;
@@ -886,35 +906,115 @@
     .sheet-btn.del { background: rgba(255, 59, 92, 0.26); color: #ff8599; }
     .sheet-btn.hidden { display: none; }
 
-    /* ================= VIEWER MODAL ================= */
+    /* ================= FIXED VIEWER MODAL (ALWAYS VISIBLE BACK BAR) ================= */
     .modal-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(5, 6, 15, 0.96);
-      z-index: 65;
+      background: rgba(5, 6, 15, 0.97);
+      z-index: 75;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .viewer-topbar {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(18, 20, 42, 0.95);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .viewer-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .viewer-back-btn:active { transform: scale(0.94); }
+
+    .viewer-title {
+      flex: 1;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+
+    .viewer-body {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      gap: 14px;
+      overflow: hidden;
     }
 
-    .modal-overlay img, .modal-overlay video { max-width: 100%; max-height: 70%; border-radius: 18px; }
+    .viewer-body img,
+    .viewer-body video {
+      max-width: 100%;
+      max-height: 62dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .viewer-footer {
+      width: 100%;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      background: rgba(12, 14, 30, 0.9);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .viewer-footer-btns {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
     .modal-text-card {
-      max-width: 90%;
+      max-width: 92%;
       padding: 22px 24px;
       border-radius: 22px;
       background: linear-gradient(135deg, rgba(127, 0, 255, 0.45), rgba(225, 0, 255, 0.35));
       border: 1px solid rgba(255, 255, 255, 0.25);
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       text-align: center;
       line-height: 1.5;
       word-break: break-word;
     }
 
-    .timer-bar-wrap { width: 80%; height: 6px; background: rgba(255, 255, 255, 0.15); border-radius: 999px; overflow: hidden; }
+    .timer-bar-wrap { width: 85%; height: 6px; background: rgba(255, 255, 255, 0.15); border-radius: 999px; overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff4ecd, #00e5ff); transition: width 5s linear; }
 
     .modal-close-btn {
@@ -927,12 +1027,113 @@
       cursor: pointer;
     }
 
+    /* ================= IN-APP VIDEO RECORDER MODAL ================= */
+    #recorder-modal {
+      position: absolute;
+      inset: 0;
+      background: #060814;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .rec-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .rec-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #rec-playback-preview { object-fit: contain; background: #000; }
+
+    .rec-timer-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(255, 59, 92, 0.25);
+      border: 1px solid rgba(255, 59, 92, 0.6);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ff3b5c;
+    }
+
+    .rec-dot.blinking { animation: pulseText 0.8s infinite; }
+
+    .rec-controls {
+      padding: 16px 16px 24px;
+      background: rgba(14, 16, 36, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .shutter-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: #ff3b5c;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(255, 59, 92, 0.55);
+      transition: transform 0.15s, border-radius 0.2s;
+    }
+
+    .shutter-btn:active { transform: scale(0.92); }
+    .shutter-btn.recording {
+      background: #ff1744;
+      border-radius: 20px;
+      width: 58px;
+      height: 58px;
+    }
+
+    .rec-action-btn {
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .rec-action-btn.retake { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .rec-action-btn.send-norm { background: linear-gradient(135deg, #00f59b, #00e5ff); color: #061422; }
+    .rec-action-btn.send-1x { background: linear-gradient(135deg, #ff4ecd, #ff9a3c); color: #16091f; }
+
     /* ================= CALL OVERLAY + BEAUTY FILTERS ================= */
     #call-overlay {
       position: absolute;
       inset: 0;
       background: linear-gradient(160deg, #120b2e, #1d2b64, #0c1821);
-      z-index: 50;
+      z-index: 60;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -940,7 +1141,6 @@
       padding: 30px 16px 26px;
     }
 
-    /* Screen Ring-Light Frame for dark rooms */
     #ring-light-frame {
       position: absolute;
       inset: 0;
@@ -997,7 +1197,6 @@
       gap: 12px;
     }
 
-    /* Live Beauty & Filter Controls Panel */
     .filter-panel {
       width: 96%;
       background: rgba(12, 14, 34, 0.84);
@@ -1013,24 +1212,11 @@
 
     .filter-panel.open { display: flex; }
 
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.78rem;
-      color: #e6f7ff;
-    }
-
+    .slider-row { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #e6f7ff; }
     .slider-row span.sl-label { width: 88px; flex-shrink: 0; font-weight: 600; }
     .slider-row input[type="range"] { flex: 1; accent-color: #ff4ecd; cursor: pointer; }
 
-    .filter-chips {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-
+    .filter-chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
     .filter-chips::-webkit-scrollbar { display: none; }
 
     .filter-chip {
@@ -1051,11 +1237,7 @@
       border-color: transparent;
     }
 
-    .ring-light-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .ring-light-row { display: flex; justify-content: space-between; align-items: center; }
 
     .call-controls {
       display: flex;
@@ -1094,14 +1276,14 @@
       position: absolute;
       top: 16px;
       left: 50%;
-      transform: translateX(-50%) translateY(-90px);
+      transform: translateX(-50%) translateY(-100px);
       background: rgba(15, 20, 42, 0.96);
       border: 1px solid var(--accent-2);
       color: #fff;
       padding: 10px 16px;
       border-radius: 18px;
       font-size: 0.82rem;
-      z-index: 100;
+      z-index: 120;
       transition: transform 0.3s ease;
       max-width: 90%;
       text-align: center;
@@ -1115,7 +1297,7 @@
   <div class="app-shell">
     <div id="toast" class="toast">Alert</div>
 
-    <!-- Hidden Raw Camera & Processing Canvas for Live Beauty/Filters + Zero-Freeze Camera Switch -->
+    <!-- Hidden Raw Camera & Processing Canvas for Live Beauty/Filters -->
     <video id="raw-camera-video" autoplay playsinline muted style="display:none;"></video>
     <canvas id="filter-canvas" style="display:none;"></canvas>
 
@@ -1153,18 +1335,23 @@
       </div>
     </div>
 
-    <!-- ================= 2. PRIVATE ROOM LOGIN ================= -->
+    <!-- ================= 2. PRIVATE ROOM LOGIN (MANDATORY PERMISSION GATE) ================= -->
     <div id="login-screen" class="screen hidden">
       <div class="vault-badge"><i class="fa-solid fa-user-secret"></i></div>
       <div class="login-title">Secret Live Room</div>
-      <div class="login-sub">One-Time Seen • Swipe Reply • Beauty Video Call</div>
+      <div class="login-sub">Camera & Mic Allow hone ke baad hi Room Enter hoga</div>
+
+      <div id="perm-card" class="perm-card">
+        <span id="perm-status-text"><i class="fa-solid fa-camera"></i> Camera + Mic Permission Pending</span>
+        <button type="button" class="perm-mini-btn" onclick="requestPreLoginPermissions()">Allow Now</button>
+      </div>
 
       <input id="inp-name" class="input-box" type="text" placeholder="Apna Nickname (dono alag rakho, e.g. R / P)" maxlength="18" />
       <input id="inp-room" class="input-box" type="text" placeholder="Secret Room Name (e.g. math101)" maxlength="24" />
       <input id="inp-pin" class="input-box" type="password" inputmode="numeric" placeholder="4-Digit Secret PIN (e.g. 4829)" maxlength="8" />
 
       <div id="login-error" class="error-msg"></div>
-      <button class="primary-btn" onclick="joinVault()"><i class="fa-solid fa-lock-open"></i> Enter Private Room</button>
+      <button id="join-btn" class="primary-btn" onclick="joinVault()"><i class="fa-solid fa-lock-open"></i> Allow & Enter Room</button>
       <div class="back-calc-link" onclick="showScreen('calc-screen')"><i class="fa-solid fa-arrow-left"></i> Wapas Calculator pe jao</div>
     </div>
 
@@ -1262,12 +1449,15 @@
 
       <!-- Bottom Input Bar -->
       <div class="chat-input-bar">
-        <input type="file" id="file-input" style="display:none" onchange="handleFileSelect(event)" />
+        <input type="file" id="file-input" accept="*/*" style="display:none" onchange="handleFileSelect(event)" />
         <button class="mini-circle-btn btn-emoji" title="Emoji & Stickers" onclick="toggleEmojiTray()">
           <i class="fa-regular fa-face-smile"></i>
         </button>
-        <button class="mini-circle-btn btn-attach" title="Attach Photo / Video / Any File" onclick="document.getElementById('file-input').click()">
+        <button class="mini-circle-btn btn-attach" title="Send Photo / Video / File from Gallery" onclick="document.getElementById('file-input').click()">
           <i class="fa-solid fa-paperclip"></i>
+        </button>
+        <button class="mini-circle-btn btn-rec-vid" title="Record Live Video" onclick="openVideoRecorder()">
+          <i class="fa-solid fa-clapperboard"></i>
         </button>
         <input id="msg-input" class="msg-input" type="text" placeholder="Message likho..." autocomplete="off" />
 
@@ -1292,7 +1482,7 @@
     </div>
 
     <!-- ================= LONG-PRESS MESSAGE ACTION MENU ================= -->
-    <div id="action-backdrop" class="action-backdrop hidden" onclick="closeActionSheet(event)">
+    <div id="action-backdrop" class="action-backdrop hidden" onclick="closeActionSheet()">
       <div class="action-sheet" onclick="event.stopPropagation()">
         <div id="action-preview" class="action-preview">Message options</div>
         <div class="action-grid">
@@ -1304,12 +1494,64 @@
       </div>
     </div>
 
-    <!-- ================= VIEW-ONCE / PREVIEW MODAL ================= -->
+    <!-- ================= FIXED VIEW-ONCE / PHOTO PREVIEW MODAL ================= -->
     <div id="viewer-modal" class="modal-overlay hidden">
-      <div id="modal-media-container" style="display:flex; flex-direction:column; align-items:center; width:100%;"></div>
-      <div id="timer-bar-wrap" class="timer-bar-wrap hidden"><div id="timer-bar" class="timer-bar-fill"></div></div>
-      <div id="modal-caption" style="font-size:0.85rem; color:#ff9be4; text-align:center;"></div>
-      <button id="modal-close-btn" class="modal-close-btn" onclick="closeViewerModal()">Close</button>
+      <div class="viewer-topbar">
+        <button class="viewer-back-btn" onclick="closeViewerModal()">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </button>
+        <div id="viewer-title" class="viewer-title">Preview</div>
+      </div>
+
+      <div id="modal-media-container" class="viewer-body" onclick="handleViewerBackdropClick(event)"></div>
+
+      <div class="viewer-footer">
+        <div id="timer-bar-wrap" class="timer-bar-wrap hidden"><div id="timer-bar" class="timer-bar-fill"></div></div>
+        <div id="modal-caption" style="font-size:0.82rem; color:#ff9be4; text-align:center;"></div>
+        <div class="viewer-footer-btns">
+          <button id="modal-save-btn" class="save-file-btn hidden" style="padding:10px 18px; font-size:0.86rem;">
+            <i class="fa-solid fa-download"></i> Save
+          </button>
+          <button id="modal-close-btn" class="modal-close-btn" onclick="closeViewerModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= IN-APP VIDEO RECORDER MODAL ================= -->
+    <div id="recorder-modal" class="hidden">
+      <div class="viewer-topbar">
+        <button class="viewer-back-btn" onclick="closeVideoRecorder()">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </button>
+        <div class="rec-timer-pill">
+          <span id="rec-dot" class="rec-dot"></span>
+          <span id="rec-timer-text">00:00 / 01:00</span>
+        </div>
+        <button id="rec-flip-btn" class="viewer-back-btn" onclick="flipRecorderCamera()" title="Flip Camera">
+          <i class="fa-solid fa-camera-rotate"></i>
+        </button>
+      </div>
+
+      <div class="rec-stage">
+        <video id="rec-live-preview" autoplay playsinline muted></video>
+        <video id="rec-playback-preview" controls playsinline style="display:none;"></video>
+      </div>
+
+      <div class="rec-controls">
+        <button id="rec-shutter-btn" class="shutter-btn" onclick="toggleVideoRecording()" title="Start / Stop Recording">
+          <i id="rec-shutter-icon" class="fa-solid fa-video" style="color:#fff; font-size:1.3rem;"></i>
+        </button>
+
+        <button id="rec-retake-btn" class="rec-action-btn retake hidden" onclick="retakeVideo()">
+          <i class="fa-solid fa-rotate-left"></i> Retake
+        </button>
+        <button id="rec-send-normal-btn" class="rec-action-btn send-norm hidden" onclick="sendRecordedVideo(false)">
+          <i class="fa-solid fa-paper-plane"></i> Send Video
+        </button>
+        <button id="rec-send-1x-btn" class="rec-action-btn send-1x hidden" onclick="sendRecordedVideo(true)">
+          <i class="fa-solid fa-fire"></i> Send 1x
+        </button>
+      </div>
     </div>
 
     <!-- ================= VOICE & VIDEO CALL OVERLAY ================= -->
@@ -1325,7 +1567,6 @@
       </div>
 
       <div class="call-bottom-stack">
-        <!-- Beauty, Face Smooth & Filters Panel -->
         <div id="filter-panel" class="filter-panel">
           <div class="ring-light-row">
             <span style="font-size:0.8rem; font-weight:700; color:#8cf4ff;"><i class="fa-solid fa-wand-magic-sparkles"></i> Beauty & Light</span>
@@ -1349,13 +1590,11 @@
           <div id="filter-chips" class="filter-chips"></div>
         </div>
 
-        <!-- Incoming Controls -->
         <div id="incoming-controls" class="call-controls hidden">
           <button class="call-btn end" onclick="rejectCall()"><i class="fa-solid fa-phone-slash"></i></button>
           <button class="call-btn accept" onclick="acceptCall()"><i class="fa-solid fa-phone"></i></button>
         </div>
 
-        <!-- Active Call Controls -->
         <div id="active-controls" class="call-controls hidden">
           <button id="btn-mute" class="call-btn" onclick="toggleMute()" title="Mute"><i class="fa-solid fa-microphone"></i></button>
           <button id="btn-cam" class="call-btn" onclick="toggleCamera()" title="Camera On/Off"><i class="fa-solid fa-video"></i></button>
@@ -1370,8 +1609,9 @@
   <script>
     // ================= CONFIG =================
     const SECRET_CALC_CODE = "143";
-    const PANIC_REDIRECT_URL = "https://en.wikipedia.org/wiki/Engineering_physics";
+    const PANIC_REDIRECT_URL = "[https://en.wikipedia.org/wiki/Engineering_physics](https://en.wikipedia.org/wiki/Engineering_physics)";
     const MAX_FILE_MB = 15;
+    const MAX_RECORD_SECONDS = 60;
 
     const EMOJIS = [
       "❤️","😘","🥰","😍","🥺","🙈","🫂","💖","💘","💓","💕","🌹",
@@ -1415,16 +1655,29 @@
     let autoHideAfterSeen = false;
     let isBlurred = false;
     let typingTimeout = null;
+    let mediaPermGranted = false;
 
     // Chat States
     const unseenIncomingIds = new Set();
-    const messageStore = new Map(); // msgId -> { id, kind, text, sender, isMe, oneTime }
-    let activeReply = null;         // { id, sender, text }
+    const messageStore = new Map();
+    let activeReply = null;
     let editingMsgId = null;
     let pendingFile = null;
     let oneTimeSticky = false;
     let selectedActionMsgId = null;
     let modalAutoCloseTimer = null;
+    let currentViewerOneTime = false;
+
+    // Video Recorder States
+    let recStream = null;
+    let mediaRecorder = null;
+    let recChunks = [];
+    let recordedBlob = null;
+    let recordedMime = 'video/webm';
+    let recordedObjectUrl = null;
+    let recFacing = 'user';
+    let recTimerInterval = null;
+    let recSeconds = 0;
 
     // WebRTC & Beauty Canvas States
     let peerConn = null;
@@ -1448,6 +1701,38 @@
         { urls: 'stun:stun1.l.google.com:19302' }
       ]
     };
+
+    // ================= PHONE HARDWARE BACK BUTTON HANDLER =================
+    function pushUiHistory(tag) {
+      try { history.pushState({ ui: tag, ts: Date.now() }, ''); } catch {}
+    }
+
+    window.addEventListener('popstate', () => {
+      if (!document.getElementById('viewer-modal').classList.contains('hidden')) {
+        closeViewerModal(true);
+        return;
+      }
+      if (!document.getElementById('recorder-modal').classList.contains('hidden')) {
+        closeVideoRecorder(true);
+        return;
+      }
+      if (!document.getElementById('action-backdrop').classList.contains('hidden')) {
+        closeActionSheet();
+        return;
+      }
+      if (document.getElementById('emoji-sticker-tray').classList.contains('open')) {
+        closeEmojiTray();
+        return;
+      }
+      if (document.getElementById('filter-panel').classList.contains('open')) {
+        toggleFilterPanel();
+        return;
+      }
+      if (!document.getElementById('chat-screen').classList.contains('hidden')) {
+        pushUiHistory('chat-guard');
+        showToast("Chat se bahar jaane ke liye upar ← Back button dabao");
+      }
+    });
 
     // ================= INIT EMOJI, STICKERS & FILTERS UI =================
     (function initStaticGrids() {
@@ -1480,6 +1765,79 @@
         fChips.appendChild(c);
       });
     })();
+
+    // ================= PRE-LOGIN & CALL MEDIA PERMISSION MANAGER =================
+    function updatePermCardUI(state, msg) {
+      const card = document.getElementById('perm-card');
+      const txt = document.getElementById('perm-status-text');
+      card.classList.remove('granted', 'denied');
+      if (state === 'granted') {
+        card.classList.add('granted');
+        txt.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${msg}`;
+      } else if (state === 'denied') {
+        card.classList.add('denied');
+        txt.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${msg}`;
+      } else {
+        txt.innerHTML = `<i class="fa-solid fa-camera"></i> ${msg}`;
+      }
+    }
+
+    function explainMediaError(err) {
+      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        return "HTTPS zaroori hai! Phone par Camera/Mic sirf https:// link (ngrok / Render) par chalta hai.";
+      }
+      const name = err?.name || '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        return "Camera/Mic permission Blocked hai! Browser address bar ke lock icon se Allow karo.";
+      }
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        return "Is device par Camera ya Microphone nahi mila.";
+      }
+      if (name === 'NotReadableError' || name === 'TrackStartError') {
+        return "Camera/Mic kisi dusre app mein busy hai. Baaki apps band karke try karo.";
+      }
+      return "Camera/Mic start nahi ho paya (" + (name || "Error") + ").";
+    }
+
+    async function requestPreLoginPermissions() {
+      const errBox = document.getElementById('login-error');
+      errBox.textContent = "";
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const msg = explainMediaError({});
+        updatePermCardUI('denied', 'HTTPS Link Chahiye');
+        errBox.textContent = msg;
+        mediaPermGranted = false;
+        return false;
+      }
+
+      try {
+        updatePermCardUI('pending', 'Camera & Mic Allow karo...');
+        const testStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        testStream.getTracks().forEach(t => t.stop());
+        mediaPermGranted = true;
+        updatePermCardUI('granted', 'Camera & Mic Allowed!');
+        await requestNotifPermission();
+        return true;
+      } catch (err) {
+        if (err?.name === 'NotFoundError') {
+          try {
+            const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            audioOnly.getTracks().forEach(t => t.stop());
+            mediaPermGranted = true;
+            updatePermCardUI('granted', 'Mic Allowed (Camera nahi mila)');
+            return true;
+          } catch (e2) {
+            err = e2;
+          }
+        }
+        mediaPermGranted = false;
+        const msg = explainMediaError(err);
+        updatePermCardUI('denied', 'Permission Denied');
+        errBox.textContent = msg;
+        return false;
+      }
+    }
 
     // ================= SERVICE WORKER & NOTIFICATIONS =================
     if ('serviceWorker' in navigator) {
@@ -1534,7 +1892,7 @@
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
     }
 
     function showScreen(id) {
@@ -1619,19 +1977,42 @@
       }
     }
 
-    // ================= 2. ROOM JOIN & LEAVE =================
-    function joinVault() {
+    // ================= 2. ROOM JOIN & LEAVE (PERMISSION ENFORCED) =================
+    async function joinVault() {
       const name = document.getElementById('inp-name').value.trim();
       const room = document.getElementById('inp-room').value.trim();
       const pin = document.getElementById('inp-pin').value.trim();
-      document.getElementById('login-error').textContent = "";
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('join-btn');
+      errBox.textContent = "";
 
-      requestNotifPermission();
+      if (!name) {
+        errBox.textContent = "Apna Nickname daalo (dono partner alag naam rakho)!";
+        return;
+      }
+      if (!room || pin.length < 4) {
+        errBox.textContent = "Room name aur kam se kam 4-digit PIN daalo!";
+        return;
+      }
+
+      if (!mediaPermGranted) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking Permissions...';
+        const ok = await requestPreLoginPermissions();
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Allow & Enter Room';
+        if (!ok) return;
+      } else {
+        requestNotifPermission();
+      }
+
       socket.emit('join_vault', { name, room, pin });
     }
 
     function leaveAndClearToCalc() {
       endCall(true);
+      closeVideoRecorder(true);
+      closeViewerModal(true);
       socket.emit('leave_vault');
       document.getElementById('messages-area').innerHTML = "";
       unseenIncomingIds.clear();
@@ -1657,8 +2038,9 @@
       document.getElementById('messages-area').innerHTML = "";
       unseenIncomingIds.clear();
       messageStore.clear();
-      addSystemNote("Right Swipe = Reply • Hold Msg = Edit/Delete/Copy");
+      addSystemNote("Right Swipe = Reply • Hold Msg = Edit/Delete • 🎬 = Record Video");
       showScreen('chat-screen');
+      pushUiHistory('chat-guard');
     });
 
     // ================= 3. ONE-TIME SEEN ENGINE =================
@@ -1754,7 +2136,8 @@
     // ================= 5. EMOJI & STICKER TRAY =================
     function toggleEmojiTray() {
       const tray = document.getElementById('emoji-sticker-tray');
-      tray.classList.toggle('open');
+      const opened = tray.classList.toggle('open');
+      if (opened) pushUiHistory('emoji');
     }
 
     function closeEmojiTray() {
@@ -1768,9 +2151,7 @@
       document.getElementById('sticker-grid').style.display = tab === 'sticker' ? 'grid' : 'none';
     }
 
-    function insertEmoji(em) {
-      msgInput.value += em;
-    }
+    function insertEmoji(em) { msgInput.value += em; }
 
     function sendSticker(stickerId) {
       socket.emit('send_sticker', {
@@ -1855,7 +2236,6 @@
       bubbleEl.addEventListener('touchend', onEnd);
       bubbleEl.addEventListener('touchcancel', onEnd);
 
-      // Desktop right-click support
       bubbleEl.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         openActionSheet(msgId);
@@ -1877,6 +2257,7 @@
         : '<i class="fa-solid fa-trash"></i> Hide Msg';
 
       document.getElementById('action-backdrop').classList.remove('hidden');
+      pushUiHistory('action');
     }
 
     function closeActionSheet() {
@@ -1940,9 +2321,7 @@
       messageStore.delete(msgId);
     }
 
-    socket.on('message_deleted', (data) => {
-      removeMessageFromDOM(data.msgId);
-    });
+    socket.on('message_deleted', (data) => removeMessageFromDOM(data.msgId));
 
     function startReply(info) {
       cancelEdit();
@@ -2486,12 +2865,23 @@
       }
     });
 
-    // ================= 11. VIEWER MODAL =================
-    function closeViewerModal() {
+    // ================= 11. FIXED VIEWER MODAL (TOP BACK BAR + BACK BUTTON SAFE) =================
+    function closeViewerModal(fromPopState = false) {
       clearTimeout(modalAutoCloseTimer);
-      document.getElementById('viewer-modal').classList.add('hidden');
+      const modal = document.getElementById('viewer-modal');
+      if (modal.classList.contains('hidden')) return;
+
+      modal.classList.add('hidden');
       document.getElementById('modal-media-container').innerHTML = "";
       document.getElementById('timer-bar-wrap').classList.add('hidden');
+      document.getElementById('modal-save-btn').classList.add('hidden');
+      currentViewerOneTime = false;
+    }
+
+    function handleViewerBackdropClick(e) {
+      if (e.target.id === 'modal-media-container' && !currentViewerOneTime) {
+        closeViewerModal();
+      }
     }
 
     function startModalCountdown(seconds) {
@@ -2504,25 +2894,33 @@
         bar.style.transition = `width ${seconds}s linear`;
         bar.style.width = '0%';
       });
-      modalAutoCloseTimer = setTimeout(closeViewerModal, seconds * 1000 + 100);
+      modalAutoCloseTimer = setTimeout(() => closeViewerModal(), seconds * 1000 + 100);
     }
 
     function openOneTimeTextModal(text) {
+      currentViewerOneTime = true;
       const container = document.getElementById('modal-media-container');
       const card = document.createElement('div');
       card.className = 'modal-text-card';
       card.textContent = text;
       container.innerHTML = "";
       container.appendChild(card);
+
+      document.getElementById('viewer-title').textContent = "One-Time Secret (1x)";
+      document.getElementById('modal-save-btn').classList.add('hidden');
       document.getElementById('modal-caption').textContent = "5 second mein ye message gayab ho jayega";
       document.getElementById('modal-close-btn').textContent = "Destroy Now";
       document.getElementById('viewer-modal').classList.remove('hidden');
+      pushUiHistory('viewer');
       startModalCountdown(5);
     }
 
     function openOneTimeFileModal(src, mime, fileName) {
+      currentViewerOneTime = true;
       const container = document.getElementById('modal-media-container');
       container.innerHTML = "";
+      document.getElementById('viewer-title').textContent = "One-Time Media (1x)";
+      document.getElementById('modal-save-btn').classList.add('hidden');
       document.getElementById('modal-close-btn').textContent = "Close & Destroy";
 
       if (mime.startsWith('image/')) {
@@ -2531,6 +2929,7 @@
         container.appendChild(img);
         document.getElementById('modal-caption').textContent = "5 second mein photo gayab ho jayegi";
         document.getElementById('viewer-modal').classList.remove('hidden');
+        pushUiHistory('viewer');
         startModalCountdown(5);
       } else if (mime.startsWith('video/')) {
         const vid = document.createElement('video');
@@ -2538,19 +2937,21 @@
         vid.controls = true;
         vid.autoplay = true;
         vid.playsInline = true;
-        vid.onended = closeViewerModal;
+        vid.onended = () => closeViewerModal();
         container.appendChild(vid);
         document.getElementById('modal-caption').textContent = "One-Time Video • Close karte hi delete ho jayegi";
         document.getElementById('viewer-modal').classList.remove('hidden');
+        pushUiHistory('viewer');
       } else if (mime.startsWith('audio/')) {
         const aud = document.createElement('audio');
         aud.src = src;
         aud.controls = true;
         aud.autoplay = true;
-        aud.onended = closeViewerModal;
+        aud.onended = () => closeViewerModal();
         container.appendChild(aud);
         document.getElementById('modal-caption').textContent = "One-Time Audio • Close karte hi delete ho jayega";
         document.getElementById('viewer-modal').classList.remove('hidden');
+        pushUiHistory('viewer');
       } else {
         const box = document.createElement('div');
         box.className = 'modal-text-card';
@@ -2558,33 +2959,252 @@
         container.appendChild(box);
         document.getElementById('modal-caption').textContent = "One-Time File • Close karte hi destroy ho jayegi";
         document.getElementById('viewer-modal').classList.remove('hidden');
+        pushUiHistory('viewer');
       }
     }
 
     function openNormalImageModal(src, fileName) {
+      currentViewerOneTime = false;
       const container = document.getElementById('modal-media-container');
       container.innerHTML = "";
       const img = document.createElement('img');
       img.src = src;
       container.appendChild(img);
 
-      const saveBtn = document.createElement('button');
-      saveBtn.className = 'save-file-btn';
-      saveBtn.style.marginTop = '14px';
-      saveBtn.innerHTML = `<i class="fa-solid fa-download"></i> Save Photo`;
+      const saveBtn = document.getElementById('modal-save-btn');
+      saveBtn.classList.remove('hidden');
       saveBtn.onclick = () => saveFileToDevice(src, fileName);
-      container.appendChild(saveBtn);
 
-      document.getElementById('modal-caption').textContent = fileName;
-      document.getElementById('modal-close-btn').textContent = "Close";
+      document.getElementById('viewer-title').textContent = fileName || "Photo Preview";
+      document.getElementById('modal-caption').textContent = "Back dabane par chat par wapas aa jaoge";
+      document.getElementById('modal-close-btn').textContent = "Back to Chat";
       document.getElementById('viewer-modal').classList.remove('hidden');
+      pushUiHistory('viewer');
     }
 
-    // ================= 12. DISGUISED KNOCK & PANIC =================
+    // ================= 12. IN-APP LIVE VIDEO RECORDER =================
+    function pickSupportedVideoMime() {
+      const candidates = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      if (typeof MediaRecorder === 'undefined') return '';
+      for (const m of candidates) {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return '';
+    }
+
+    function formatRecTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s} / 01:00`;
+    }
+
+    async function startRecorderCamera() {
+      stopRecorderCamera();
+      const liveVid = document.getElementById('rec-live-preview');
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: { facingMode: recFacing, width: { ideal: 640 }, height: { ideal: 480 } }
+        });
+      } catch {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      }
+      liveVid.srcObject = recStream;
+      liveVid.style.transform = recFacing === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+      try { await liveVid.play(); } catch {}
+    }
+
+    function stopRecorderCamera() {
+      if (recStream) {
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+      }
+      document.getElementById('rec-live-preview').srcObject = null;
+    }
+
+    function resetRecorderUI() {
+      clearInterval(recTimerInterval);
+      recSeconds = 0;
+      recordedBlob = null;
+      if (recordedObjectUrl) {
+        URL.revokeObjectURL(recordedObjectUrl);
+        recordedObjectUrl = null;
+      }
+      document.getElementById('rec-timer-text').textContent = formatRecTime(0);
+      document.getElementById('rec-dot').classList.remove('blinking');
+      document.getElementById('rec-live-preview').style.display = 'block';
+      document.getElementById('rec-playback-preview').style.display = 'none';
+      document.getElementById('rec-playback-preview').src = '';
+
+      const shutter = document.getElementById('rec-shutter-btn');
+      shutter.classList.remove('hidden', 'recording');
+      document.getElementById('rec-shutter-icon').className = 'fa-solid fa-video';
+      document.getElementById('rec-flip-btn').style.visibility = 'visible';
+
+      document.getElementById('rec-retake-btn').classList.add('hidden');
+      document.getElementById('rec-send-normal-btn').classList.add('hidden');
+      document.getElementById('rec-send-1x-btn').classList.add('hidden');
+    }
+
+    async function openVideoRecorder() {
+      if (typeof MediaRecorder === 'undefined') {
+        showToast("Is browser mein live recording support nahi hai — Paperclip (📎) se gallery video bhejo.");
+        return;
+      }
+      closeEmojiTray();
+      resetRecorderUI();
+      document.getElementById('recorder-modal').classList.remove('hidden');
+      pushUiHistory('recorder');
+      try {
+        await startRecorderCamera();
+      } catch (err) {
+        showToast(explainMediaError(err));
+        closeVideoRecorder(true);
+      }
+    }
+
+    function closeVideoRecorder(fromPopState = false) {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        try { mediaRecorder.stop(); } catch {}
+      }
+      clearInterval(recTimerInterval);
+      stopRecorderCamera();
+      resetRecorderUI();
+      document.getElementById('recorder-modal').classList.add('hidden');
+    }
+
+    async function flipRecorderCamera() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        showToast("Recording chal rahi hai — pehle stop karo");
+        return;
+      }
+      recFacing = recFacing === 'user' ? 'environment' : 'user';
+      try {
+        await startRecorderCamera();
+      } catch {
+        showToast("Camera flip nahi ho paya");
+      }
+    }
+
+    function toggleVideoRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!recStream) return;
+
+      recChunks = [];
+      recordedMime = pickSupportedVideoMime() || 'video/webm';
+      const options = {
+        videoBitsPerSecond: 1200000,
+        audioBitsPerSecond: 64000
+      };
+      if (recordedMime) options.mimeType = recordedMime;
+
+      try {
+        mediaRecorder = new MediaRecorder(recStream, options);
+      } catch {
+        mediaRecorder = new MediaRecorder(recStream);
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        clearInterval(recTimerInterval);
+        document.getElementById('rec-dot').classList.remove('blinking');
+        stopRecorderCamera();
+
+        if (recChunks.length === 0) {
+          retakeVideo();
+          return;
+        }
+
+        const finalMime = (mediaRecorder.mimeType || recordedMime || 'video/webm').split(';')[0];
+        recordedMime = finalMime;
+        recordedBlob = new Blob(recChunks, { type: finalMime });
+        recordedObjectUrl = URL.createObjectURL(recordedBlob);
+
+        document.getElementById('rec-live-preview').style.display = 'none';
+        const playVid = document.getElementById('rec-playback-preview');
+        playVid.src = recordedObjectUrl;
+        playVid.style.display = 'block';
+
+        document.getElementById('rec-shutter-btn').classList.add('hidden');
+        document.getElementById('rec-flip-btn').style.visibility = 'hidden';
+        document.getElementById('rec-retake-btn').classList.remove('hidden');
+        document.getElementById('rec-send-normal-btn').classList.remove('hidden');
+        document.getElementById('rec-send-1x-btn').classList.remove('hidden');
+      };
+
+      mediaRecorder.start(250);
+      recSeconds = 0;
+      document.getElementById('rec-timer-text').textContent = formatRecTime(0);
+      document.getElementById('rec-dot').classList.add('blinking');
+      document.getElementById('rec-shutter-btn').classList.add('recording');
+      document.getElementById('rec-shutter-icon').className = 'fa-solid fa-stop';
+      document.getElementById('rec-flip-btn').style.visibility = 'hidden';
+
+      recTimerInterval = setInterval(() => {
+        recSeconds++;
+        document.getElementById('rec-timer-text').textContent = formatRecTime(recSeconds);
+        if (recSeconds >= MAX_RECORD_SECONDS && mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+        }
+      }, 1000);
+    }
+
+    async function retakeVideo() {
+      resetRecorderUI();
+      try {
+        await startRecorderCamera();
+      } catch (err) {
+        showToast(explainMediaError(err));
+        closeVideoRecorder(true);
+      }
+    }
+
+    function sendRecordedVideo(isOneTime) {
+      if (!recordedBlob) return;
+      if (recordedBlob.size > MAX_FILE_MB * 1024 * 1024) {
+        showToast(`Video ${MAX_FILE_MB} MB se badi ho gayi — thodi chhoti record karo!`);
+        return;
+      }
+
+      const ext = recordedMime.includes('mp4') ? 'mp4' : 'webm';
+      const fileName = `video_${Date.now()}.${ext}`;
+      const fileSize = recordedBlob.size;
+      const fileType = recordedMime;
+      const replyPayload = activeReply;
+
+      showToast("Video send ho rahi hai...");
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        socket.emit('send_file', {
+          fileData: e.target.result,
+          fileName,
+          fileType,
+          fileSize,
+          oneTime: isOneTime,
+          autoHide: autoHideAfterSeen,
+          replyTo: replyPayload
+        });
+        cancelReply();
+        closeVideoRecorder(true);
+      };
+      reader.readAsDataURL(recordedBlob);
+    }
+
+    // ================= 13. DISGUISED KNOCK & PANIC =================
     async function sendKnock() {
       await requestNotifPermission();
       if ("Notification" in window && Notification.permission === "denied") {
-        showToast("Browser mein Notifications blocked hain — Chrome Settings se Allow karo.");
+        showToast("Browser mein Notifications blocked hain — Settings se Allow karo.");
       }
       socket.emit('knock_partner');
     }
@@ -2609,12 +3229,13 @@
 
     function triggerPanic() {
       endCall(true);
+      closeVideoRecorder(true);
       socket.emit('leave_vault');
       document.getElementById('messages-area').innerHTML = "";
       window.location.replace(PANIC_REDIRECT_URL);
     }
 
-    // ================= 13. VIDEO BEAUTY FILTERS & CANVAS PIPELINE =================
+    // ================= 14. VIDEO BEAUTY FILTERS & CANVAS PIPELINE =================
     function toggleFilterPanel() {
       const panel = document.getElementById('filter-panel');
       const open = panel.classList.toggle('open');
@@ -2677,13 +3298,11 @@
           canvas.height = th;
         }
 
-        // Base frame with light & color filter
         ctx.save();
         if ('filter' in ctx) ctx.filter = buildCanvasFilterString();
         ctx.drawImage(rawVideo, 0, 0, canvas.width, canvas.height);
         ctx.restore();
 
-        // Face Smooth soft-glow pass
         if (faceSmoothLevel > 0 && 'filter' in ctx) {
           ctx.save();
           const blurPx = 1.6 + (faceSmoothLevel / 100) * 4.2;
@@ -2699,18 +3318,32 @@
     }
 
     async function startLocalMedia(type) {
-      const constraints = {
-        audio: true,
-        video: type === 'video'
-          ? { facingMode: currentFacing, width: { ideal: 640 }, height: { ideal: 480 } }
-          : false
-      };
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('NO_MEDIA_DEVICES');
+      }
 
-      rawStream = await navigator.mediaDevices.getUserMedia(constraints);
+      stopRecorderCamera();
 
       if (type === 'audio') {
+        rawStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         processedStream = rawStream;
         return processedStream;
+      }
+
+      try {
+        rawStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: { facingMode: currentFacing, width: { ideal: 640 }, height: { ideal: 480 } }
+        });
+      } catch (e1) {
+        try {
+          rawStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        } catch (e2) {
+          rawStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          showToast("Camera nahi chala — Voice Call mode mein connect ho raha hai");
+          processedStream = rawStream;
+          return processedStream;
+        }
       }
 
       const rawVideo = document.getElementById('raw-camera-video');
@@ -2718,16 +3351,21 @@
       rawVideo.srcObject = new MediaStream(rawStream.getVideoTracks());
 
       await new Promise((resolve) => {
+        let settled = false;
         const done = () => {
+          if (settled) return;
+          settled = true;
           rawVideo.removeEventListener('loadedmetadata', done);
           resolve();
         };
-        if (rawVideo.readyState >= 1) resolve();
-        else rawVideo.addEventListener('loadedmetadata', done);
+        if (rawVideo.readyState >= 1) done();
+        else {
+          rawVideo.addEventListener('loadedmetadata', done);
+          setTimeout(done, 1500);
+        }
       });
       try { await rawVideo.play(); } catch {}
 
-      // Set initial canvas size from camera feed
       const vw = rawVideo.videoWidth || 480;
       const vh = rawVideo.videoHeight || 640;
       const scale = Math.min(1, 640 / Math.max(vw, vh));
@@ -2735,13 +3373,18 @@
       canvas.height = Math.round(vh * scale);
 
       if (typeof canvas.captureStream === 'function') {
-        isPipelineRunning = true;
-        drawFilteredFrame();
-        const canvasStream = canvas.captureStream(25);
-        processedStream = new MediaStream([
-          ...canvasStream.getVideoTracks(),
-          ...rawStream.getAudioTracks()
-        ]);
+        try {
+          isPipelineRunning = true;
+          drawFilteredFrame();
+          const canvasStream = canvas.captureStream(25);
+          processedStream = new MediaStream([
+            ...canvasStream.getVideoTracks(),
+            ...rawStream.getAudioTracks()
+          ]);
+        } catch {
+          isPipelineRunning = false;
+          processedStream = rawStream;
+        }
       } else {
         processedStream = rawStream;
       }
@@ -2749,17 +3392,20 @@
       const localVideo = document.getElementById('local-video');
       localVideo.srcObject = processedStream;
       localVideo.style.transform = currentFacing === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+      try { await localVideo.play(); } catch {}
       return processedStream;
     }
 
-    // ================= 14. WEBRTC VOICE & VIDEO CALL =================
+    // ================= 15. WEBRTC VOICE & VIDEO CALL =================
     function createPeerConnection() {
       const pc = new RTCPeerConnection(rtcConfig);
       pc.onicecandidate = (e) => {
         if (e.candidate) socket.emit('webrtc_ice', { candidate: e.candidate });
       };
       pc.ontrack = (e) => {
-        document.getElementById('remote-video').srcObject = e.streams[0];
+        const rv = document.getElementById('remote-video');
+        rv.srcObject = e.streams[0];
+        rv.play().catch(() => {});
       };
       if (processedStream) {
         processedStream.getTracks().forEach(t => pc.addTrack(t, processedStream));
@@ -2796,8 +3442,8 @@
         await startLocalMedia(type);
         showCallUI(type === 'video' ? "Video Calling..." : "Voice Calling...", false, type);
         socket.emit('call_request', { callType: type });
-      } catch {
-        showToast("Camera/Mic permission allow karo (HTTPS zaroori hai)");
+      } catch (err) {
+        showToast(explainMediaError(err));
       }
     }
 
@@ -2816,14 +3462,15 @@
 
     async function acceptCall() {
       try {
+        document.getElementById('call-state-text').textContent = "Connecting Camera/Mic...";
         await startLocalMedia(currentCallType);
         peerConn = createPeerConnection();
         showCallUI("Connected • Live", false, currentCallType);
         if (currentCallType === 'video') document.getElementById('call-top-info').style.opacity = '0.28';
         socket.emit('call_accept', { callType: currentCallType });
-      } catch {
-        showToast("Camera/Mic access fail hua!");
-        rejectCall();
+      } catch (err) {
+        showToast(explainMediaError(err));
+        document.getElementById('call-state-text').textContent = "Permission Allow karke dobara Accept dabao";
       }
     }
 
@@ -2838,29 +3485,42 @@
     });
 
     socket.on('call_accepted', async () => {
-      peerConn = createPeerConnection();
-      const offer = await peerConn.createOffer();
-      await peerConn.setLocalDescription(offer);
-      document.getElementById('call-state-text').textContent = "Connected • Live";
-      if (currentCallType === 'video') document.getElementById('call-top-info').style.opacity = '0.28';
-      socket.emit('webrtc_offer', { offer });
+      try {
+        peerConn = createPeerConnection();
+        const offer = await peerConn.createOffer();
+        await peerConn.setLocalDescription(offer);
+        document.getElementById('call-state-text').textContent = "Connected • Live";
+        if (currentCallType === 'video') document.getElementById('call-top-info').style.opacity = '0.28';
+        socket.emit('webrtc_offer', { offer });
+      } catch {
+        showToast("Call handshake fail hua, dobara try karo.");
+        endCall(true);
+      }
     });
 
     socket.on('webrtc_offer', async (data) => {
-      if (!peerConn) peerConn = createPeerConnection();
-      await peerConn.setRemoteDescription(new RTCSessionDescription(data.offer));
-      for (const c of pendingIceCandidates) await peerConn.addIceCandidate(new RTCIceCandidate(c));
-      pendingIceCandidates = [];
-      const answer = await peerConn.createAnswer();
-      await peerConn.setLocalDescription(answer);
-      socket.emit('webrtc_answer', { answer });
+      try {
+        if (!peerConn) peerConn = createPeerConnection();
+        await peerConn.setRemoteDescription(new RTCSessionDescription(data.offer));
+        for (const c of pendingIceCandidates) {
+          try { await peerConn.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+        }
+        pendingIceCandidates = [];
+        const answer = await peerConn.createAnswer();
+        await peerConn.setLocalDescription(answer);
+        socket.emit('webrtc_answer', { answer });
+      } catch {}
     });
 
     socket.on('webrtc_answer', async (data) => {
       if (peerConn) {
-        await peerConn.setRemoteDescription(new RTCSessionDescription(data.answer));
-        for (const c of pendingIceCandidates) await peerConn.addIceCandidate(new RTCIceCandidate(c));
-        pendingIceCandidates = [];
+        try {
+          await peerConn.setRemoteDescription(new RTCSessionDescription(data.answer));
+          for (const c of pendingIceCandidates) {
+            try { await peerConn.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+          }
+          pendingIceCandidates = [];
+        } catch {}
       }
     });
 
@@ -2898,6 +3558,8 @@
       currentFacing = 'user';
       document.getElementById('btn-mute').classList.remove('muted');
       document.getElementById('btn-cam').classList.remove('muted');
+      document.getElementById('btn-mute').innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      document.getElementById('btn-cam').innerHTML = '<i class="fa-solid fa-video"></i>';
     }
 
     function toggleMute() {
@@ -2918,7 +3580,6 @@
       btn.innerHTML = isCamOff ? '<i class="fa-solid fa-video-slash"></i>' : '<i class="fa-solid fa-video"></i>';
     }
 
-    // FIXED: Hardware-safe Camera Switch (works repeatedly without freezing)
     async function switchCamera() {
       if (!rawStream || currentCallType !== 'video' || isSwitchingCam) return;
       isSwitchingCam = true;
@@ -2929,25 +3590,20 @@
       const oldVideoTracks = rawStream.getVideoTracks();
       const oldDeviceId = oldVideoTracks[0]?.getSettings?.()?.deviceId;
 
-      // 1. Pehle purana camera track STOP karo taaki mobile hardware sensor release ho jaye
       oldVideoTracks.forEach(track => {
         track.stop();
         rawStream.removeTrack(track);
       });
 
-      // 2. Mobile camera HAL ko release hone ke liye 180ms gap
       await new Promise(r => setTimeout(r, 180));
 
       let newVideoStream = null;
-
-      // Attempt A: Exact facingMode
       try {
         newVideoStream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: { facingMode: { exact: targetFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
         });
       } catch {
-        // Attempt B: Available video cameras list mein se agla camera pick karo
         try {
           const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
           if (devices.length > 1) {
@@ -2961,7 +3617,6 @@
         } catch {}
       }
 
-      // Attempt C: Soft facingMode fallback
       if (!newVideoStream) {
         try {
           newVideoStream = await navigator.mediaDevices.getUserMedia({
@@ -2969,7 +3624,6 @@
             video: { facingMode: targetFacing }
           });
         } catch {
-          // Recovery: wapas default camera kholo taaki screen black na rahe
           try {
             newVideoStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
           } catch {}
@@ -2988,7 +3642,6 @@
         rawVideo.srcObject = new MediaStream([newTrack]);
         try { await rawVideo.play(); } catch {}
 
-        // Agar browser canvas.captureStream support nahi karta toh direct track replace karo
         if (!isPipelineRunning && peerConn) {
           const sender = peerConn.getSenders().find(s => s.track && s.track.kind === 'video');
           if (sender) await sender.replaceTrack(newTrack);
