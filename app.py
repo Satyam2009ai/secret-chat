@@ -10,7 +10,9 @@ socketio = SocketIO(
     app,
     cors_allowed_origins="*",
     async_mode="threading",
-    max_http_buffer_size=25 * 1024 * 1024
+    max_http_buffer_size=35 * 1024 * 1024,  # 35 MB (15 MB video + base64 overhead safe)
+    ping_timeout=60,                        # Permission popup par socket drop nahi hoga
+    ping_interval=25
 )
 
 # Pure RAM storage (Zero database)
@@ -19,7 +21,7 @@ sid_to_room = {}
 
 MAX_UNSEEN_TEXTS = 60
 MAX_UNSEEN_FILES = 5
-MAX_OFFLINE_FILE_BYTES = 5 * 1024 * 1024  # 5 MB tak unseen photo/file RAM mein wait kar sakti hai
+MAX_OFFLINE_FILE_BYTES = 10 * 1024 * 1024  # 10 MB tak unseen photo/video RAM mein wait kar sakti hai
 
 
 def broadcast_room_status(room_id):
@@ -126,7 +128,6 @@ def handle_join(data):
         })
         room['pending_knock'] = None
 
-    # Unseen messages/files/stickers deliver karo (jab tak seen na honge, RAM se delete nahi honge)
     unseen_for_me = [item for item in room['unseen'] if item['sender_key'] != my_key]
     if unseen_for_me:
         for item in unseen_for_me:
@@ -373,11 +374,11 @@ def handle_send_file(data):
     partner_online = len(room['users']) >= 2
 
     if one_time and not partner_online:
-        emit('system_note', {'msg': 'Partner offline hai! One-Time photo/file sirf live hone par bhej sakte ho.'})
+        emit('system_note', {'msg': 'Partner offline hai! One-Time photo/video sirf live hone par bhej sakte ho.'})
         return
 
     if not partner_online and file_size > MAX_OFFLINE_FILE_BYTES:
-        emit('system_note', {'msg': 'Partner offline hai! 5 MB se badi file sirf live hone par bhej sakte ho.'})
+        emit('system_note', {'msg': 'Partner offline hai! 10 MB se badi file sirf live hone par bhej sakte ho.'})
         return
 
     file_id = uuid.uuid4().hex[:10]
@@ -542,4 +543,4 @@ def handle_disconnect():
 
 
 if __name__ == '__main__':
-   socketio.run(app, debug=True, port=5001)
+    socketio.run(app, host='0.0.0.0', debug=True, port=5001)
