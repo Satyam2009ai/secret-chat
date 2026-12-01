@@ -157,7 +157,7 @@
     }
     .calc-btn.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; }
 
-    /* ================= 2. ROOM LOGIN + PERMISSION GATE ================= */
+    /* ================= 2. ROOM LOGIN + AUTO-HIDE PERMISSION GATE ================= */
     #login-screen { justify-content: center; padding: 24px; gap: 13px; overflow-y: auto; z-index: 15; }
 
     .vault-badge {
@@ -205,18 +205,26 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-    }
-
-    .perm-card.granted {
-      background: rgba(0, 245, 155, 0.15);
-      border-color: rgba(0, 245, 155, 0.45);
-      color: #8dffcf;
+      overflow: hidden;
+      max-height: 80px;
+      transition: opacity 0.38s ease, transform 0.38s ease, max-height 0.42s ease, padding 0.42s ease, margin 0.42s ease;
     }
 
     .perm-card.denied {
       background: rgba(255, 59, 92, 0.18);
       border-color: rgba(255, 59, 92, 0.48);
       color: #ff99aa;
+    }
+
+    .perm-card.removing {
+      opacity: 0;
+      transform: scale(0.9) translateY(-8px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin: 0;
+      border-width: 0;
+      pointer-events: none;
     }
 
     .perm-mini-btn {
@@ -229,6 +237,30 @@
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    /* Animated Permission Granted Pill */
+    .perm-granted-anim {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(0, 245, 155, 0.24), rgba(0, 229, 255, 0.22));
+      border: 1px solid rgba(0, 245, 155, 0.6);
+      color: #9effd8;
+      font-size: 0.83rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 0 22px rgba(0, 245, 155, 0.25);
+      animation: permBadgeBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes permBadgeBounce {
+      0% { opacity: 0; transform: scale(0.75) translateY(10px); }
+      60% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     .input-box {
@@ -669,7 +701,7 @@
       border-top: 1px solid var(--glass-border);
       display: none;
       flex-direction: column;
-      height: 240px;
+      height: 270px;
       animation: popIn 0.18s ease;
     }
 
@@ -730,7 +762,7 @@
 
     .sticker-pick-btn:active { transform: scale(0.92); }
     .sticker-pick-btn span.st-ico { font-size: 2rem; line-height: 1.1; }
-    .sticker-pick-btn span.st-txt { font-size: 0.7rem; font-weight: 700; color: #fff; }
+    .sticker-pick-btn span.st-txt { font-size: 0.7rem; font-weight: 700; color: #fff; text-align: center; }
 
     /* Bottom Input Bar */
     .chat-input-bar {
@@ -827,7 +859,7 @@
       position: absolute;
       bottom: 54px;
       right: 0;
-      width: 215px;
+      width: 225px;
       background: rgba(18, 20, 44, 0.97);
       border: 1px solid rgba(255, 78, 205, 0.45);
       border-radius: 18px;
@@ -1348,15 +1380,22 @@
       </div>
     </div>
 
-    <!-- ================= 2. PRIVATE ROOM LOGIN (MANDATORY PERMISSION GATE) ================= -->
+    <!-- ================= 2. PRIVATE ROOM LOGIN + AUTO-HIDE PERMISSION GATE ================= -->
     <div id="login-screen" class="screen hidden">
       <div class="vault-badge"><i class="fa-solid fa-user-secret"></i></div>
       <div class="login-title">Secret Live Room</div>
       <div class="login-sub">Camera & Mic Allow hone ke baad hi Room Enter hoga</div>
 
+      <!-- Permission Box (Auto-removes once Camera & Mic access is granted) -->
       <div id="perm-card" class="perm-card">
         <span id="perm-status-text"><i class="fa-solid fa-camera"></i> Camera + Mic Permission Pending</span>
         <button type="button" class="perm-mini-btn" onclick="requestPreLoginPermissions()">Allow Now</button>
+      </div>
+
+      <!-- Animated Confirmation Pill (Appears automatically when access is granted) -->
+      <div id="perm-granted-anim" class="perm-granted-anim hidden">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>Camera & Mic Access Mil Gaya!</span>
       </div>
 
       <input id="inp-name" class="input-box" type="text" placeholder="Apna Nickname (dono alag rakho, e.g. R / P)" maxlength="18" />
@@ -1372,7 +1411,7 @@
     <div id="chat-screen" class="screen hidden">
       <div class="chat-header">
         <div class="partner-info">
-          <button type="button" class="back-btn" title="Back & Clear Seen Chat" onclick="leaveAndClearToCalc()">
+          <button type="button" class="back-btn" title="Back to Calculator (Chat Safe Rahegi)" onclick="leaveToCalcKeepChat()">
             <i class="fa-solid fa-arrow-left"></i>
           </button>
           <div class="avatar-wrap">
@@ -1404,8 +1443,8 @@
       <div class="privacy-bar">
         <span id="room-label">Room: ---</span>
         <div style="display:flex; gap:6px;">
-          <button type="button" id="autohide-toggle" class="pill-toggle" onclick="toggleAutoHideAfterSeen()">
-            <i class="fa-solid fa-hourglass-half"></i> After-Seen 30s: OFF
+          <button type="button" id="clear-all-btn" class="pill-toggle" onclick="confirmClearAllChat()" title="Manually Delete All Chat">
+            <i class="fa-solid fa-trash-can"></i> Clear Chat
           </button>
           <button type="button" id="blur-toggle" class="pill-toggle" onclick="toggleBlur()">
             <i class="fa-solid fa-eye-slash"></i> Blur
@@ -1451,8 +1490,8 @@
       <!-- Emoji & Sticker Tray -->
       <div id="emoji-sticker-tray" class="emoji-sticker-tray">
         <div class="tray-tabs">
-          <button type="button" id="tab-emoji" class="tray-tab-btn active" onclick="switchTrayTab('emoji')">😊 Emojis</button>
-          <button type="button" id="tab-sticker" class="tray-tab-btn" onclick="switchTrayTab('sticker')">✨ Stickers</button>
+          <button type="button" id="tab-emoji" class="tray-tab-btn active" onclick="switchTrayTab('emoji')">😊 Emojis (120+)</button>
+          <button type="button" id="tab-sticker" class="tray-tab-btn" onclick="switchTrayTab('sticker')">✨ Stickers (30)</button>
         </div>
         <div class="tray-body">
           <div id="emoji-grid" class="emoji-grid"></div>
@@ -1476,17 +1515,17 @@
 
         <div class="send-wrap">
           <div id="send-popup" class="send-popup">
-            <button type="button" class="popup-option fire" onclick="chooseOneTimeSend()">
-              <i class="fa-solid fa-fire"></i>
-              <span>Send One-Time (1x)</span>
-            </button>
             <button type="button" class="popup-option normal" onclick="chooseNormalSend()">
               <i class="fa-solid fa-paper-plane"></i>
-              <span>Normal Send (Seen-Once)</span>
+              <span>Normal Send (Manual Delete)</span>
+            </button>
+            <button type="button" class="popup-option fire" onclick="chooseOneTimeSend()">
+              <i class="fa-solid fa-fire"></i>
+              <span>Secret 1x Peek (Optional)</span>
             </button>
           </div>
 
-          <button type="button" id="send-btn" class="send-circle-btn" oncontextmenu="return false;" title="Tap: Normal | Hold: One-Time">
+          <button type="button" id="send-btn" class="send-circle-btn" oncontextmenu="return false;" title="Tap: Send | Hold: 1x Option">
             <i id="send-btn-icon" class="fa-solid fa-paper-plane"></i>
           </button>
           <span id="onetime-badge" class="send-badge">1</span>
@@ -1626,26 +1665,50 @@
     const MAX_FILE_MB = 15;
     const MAX_RECORD_SECONDS = 60;
 
+    // 120+ Emojis
     const EMOJIS = [
-      "❤️","😘","🥰","😍","🥺","🙈","🫂","💖","💘","💓","💕","🌹",
-      "😊","😂","🤣","😭","😤","🤭","😉","😎","🤩","🥳","😇","🫠",
-      "👍","👌","🙏","🤝","🫶","💋","🔥","✨","💯","🎉","💐","🦋",
-      "🌙","☀️","⭐","🎵","📞","💌","🍫","🧸","👑","👀","🤫","💫"
+      "❤️","😘","🥰","😍","🥺","🙈","🫂","💖","💘","💓","💕","💞","💗","💟","❣️","❤️‍🔥",
+      "😊","😂","🤣","😭","😤","🤭","😉","😎","🤩","🥳","😇","🫠","🥹","😌","😋","😜",
+      "😝","😛","🤪","😏","😒","🙄","😬","😴","🤤","🤒","🤕","🤧","🥵","🥶","😱","😨",
+      "👍","👎","👌","🤌","🤏","✌️","🤞","🤟","🤘","🤙","👈","👉","👆","👇","🙏","🤝",
+      "🫶","👏","🙌","👐","🤲","💪","💋","👄","👀","👁️","🧠","👑","💍","💎","🌹","🌷",
+      "🌸","🌺","🌻","🌼","💐","🍀","🦋","🐝","🧸","🎀","🎁","🎈","🎉","🎊","✨","💫",
+      "🔥","💥","💯","⭐","🌟","🌙","☀️","🌈","⚡","❄️","🌊","☕","🍫","🍰","🍕","🍔",
+      "🍓","🍒","🍑","🥭","🎵","🎶","🎧","📞","💌","📸","🎬","🚀","✈️","🏠","🔒","🔑"
     ];
 
+    // 30 Colorful Animated Stickers
     const STICKERS = [
-      { id: "love",  emoji: "❤️‍🔥", label: "Love You",     bg: "linear-gradient(135deg, #ff2e63, #ff758c)" },
-      { id: "miss",  emoji: "🥺",   label: "Miss You",     bg: "linear-gradient(135deg, #7f00ff, #c471ed)" },
-      { id: "kiss",  emoji: "😘",   label: "Muahhh",       bg: "linear-gradient(135deg, #f953c6, #b91d73)" },
-      { id: "hug",   emoji: "🫂",   label: "Tight Hug",    bg: "linear-gradient(135deg, #00c6ff, #0072ff)" },
-      { id: "shy",   emoji: "🙈",   label: "Aww Shy",      bg: "linear-gradient(135deg, #ff758c, #ff7eb3)" },
-      { id: "gm",    emoji: "☀️",   label: "Good Morning", bg: "linear-gradient(135deg, #f7971e, #ffd200)" },
-      { id: "gn",    emoji: "🌙",   label: "Good Night",   bg: "linear-gradient(135deg, #141e30, #4b6cb7)" },
-      { id: "sorry", emoji: "🙏",   label: "Sorry Na",     bg: "linear-gradient(135deg, #fc4a1a, #f7b733)" },
-      { id: "call",  emoji: "📞",   label: "Call Me",      bg: "linear-gradient(135deg, #11998e, #38ef7d)" },
-      { id: "fire",  emoji: "🔥",   label: "Uff Fire",     bg: "linear-gradient(135deg, #ff416c, #ff4b2b)" },
-      { id: "laugh", emoji: "😂",   label: "Haha LOL",     bg: "linear-gradient(135deg, #f2994a, #f2c94c)" },
-      { id: "pout",  emoji: "😤",   label: "Hmph Angry",   bg: "linear-gradient(135deg, #8e2de2, #4a00e0)" }
+      { id: "love",    emoji: "❤️‍🔥", label: "Love You",      bg: "linear-gradient(135deg, #ff2e63, #ff758c)" },
+      { id: "jaan",    emoji: "💖",   label: "Meri Jaan",     bg: "linear-gradient(135deg, #ec008c, #fc6767)" },
+      { id: "miss",    emoji: "🥺",   label: "Miss You",      bg: "linear-gradient(135deg, #7f00ff, #c471ed)" },
+      { id: "kiss",    emoji: "😘",   label: "Muahhh",        bg: "linear-gradient(135deg, #f953c6, #b91d73)" },
+      { id: "hug",     emoji: "🫂",   label: "Tight Hug",     bg: "linear-gradient(135deg, #00c6ff, #0072ff)" },
+      { id: "shy",     emoji: "🙈",   label: "Aww Shy",       bg: "linear-gradient(135deg, #ff758c, #ff7eb3)" },
+      { id: "gm",      emoji: "☀️",   label: "Good Morning",  bg: "linear-gradient(135deg, #f7971e, #ffd200)" },
+      { id: "gn",      emoji: "🌙",   label: "Good Night",    bg: "linear-gradient(135deg, #141e30, #4b6cb7)" },
+      { id: "sorry",   emoji: "🙏",   label: "Sorry Na",      bg: "linear-gradient(135deg, #fc4a1a, #f7b733)" },
+      { id: "call",    emoji: "📞",   label: "Call Me",       bg: "linear-gradient(135deg, #11998e, #38ef7d)" },
+      { id: "fire",    emoji: "🔥",   label: "Uff Fire",      bg: "linear-gradient(135deg, #ff416c, #ff4b2b)" },
+      { id: "laugh",   emoji: "😂",   label: "Haha LOL",      bg: "linear-gradient(135deg, #f2994a, #f2c94c)" },
+      { id: "pout",    emoji: "😤",   label: "Hmph Angry",    bg: "linear-gradient(135deg, #8e2de2, #4a00e0)" },
+      { id: "kahan",   emoji: "👀",   label: "Kahan Ho?",     bg: "linear-gradient(135deg, #00b09b, #96c93d)" },
+      { id: "jaldi",   emoji: "⚡",   label: "Jaldi Aao",     bg: "linear-gradient(135deg, #f12711, #f5af19)" },
+      { id: "cute",    emoji: "🧸",   label: "So Cute",       bg: "linear-gradient(135deg, #ff9a9e, #fecfef)" },
+      { id: "promise", emoji: "🤞",   label: "Pakka Promise", bg: "linear-gradient(135deg, #4776e6, #8e54e9)" },
+      { id: "busy",    emoji: "⏳",   label: "Thoda Busy",    bg: "linear-gradient(135deg, #373b44, #4286f4)" },
+      { id: "study",   emoji: "📚",   label: "Padhai Karo",   bg: "linear-gradient(135deg, #1d976c, #93f9b9)" },
+      { id: "bye",     emoji: "👋",   label: "Bye Bye",       bg: "linear-gradient(135deg, #ff5f6d, #ffc371)" },
+      { id: "proud",   emoji: "👑",   label: "Proud Of You",  bg: "linear-gradient(135deg, #c31432, #240b36)" },
+      { id: "party",   emoji: "🥳",   label: "Party Time",    bg: "linear-gradient(135deg, #fc00ff, #00dbde)" },
+      { id: "beat",    emoji: "💓",   label: "Dil Dhadke",    bg: "linear-gradient(135deg, #ee0979, #ff6a00)" },
+      { id: "wink",    emoji: "😉",   label: "Samajh Gaye",   bg: "linear-gradient(135deg, #396afc, #2948ff)" },
+      { id: "blush",   emoji: "🥰",   label: "Blush Blush",   bg: "linear-gradient(135deg, #ff6e7f, #bfe9ff)" },
+      { id: "dream",   emoji: "💫",   label: "Sapno Mein",    bg: "linear-gradient(135deg, #4b1248, #f0c27b)" },
+      { id: "bestie",  emoji: "🫶",   label: "Bestie Forever",bg: "linear-gradient(135deg, #da22ff, #9733ee)" },
+      { id: "coffee",  emoji: "☕",   label: "Chai / Coffee?",bg: "linear-gradient(135deg, #603813, #b29f94)" },
+      { id: "care",    emoji: "🌹",   label: "Take Care",     bg: "linear-gradient(135deg, #cb2d3e, #ef473a)" },
+      { id: "forever", emoji: "💍",   label: "Forever Yours", bg: "linear-gradient(135deg, #00d2ff, #3a7bd5)" }
     ];
 
     const VIDEO_FILTERS = [
@@ -1665,7 +1728,6 @@
     let currentRoom = null;
     let partnerOnline = false;
     let partnerName = "Partner";
-    let autoHideAfterSeen = false;
     let isBlurred = false;
     let typingTimeout = null;
     let mediaPermGranted = false;
@@ -1743,7 +1805,7 @@
       }
       if (!document.getElementById('chat-screen').classList.contains('hidden')) {
         pushUiHistory('chat-guard');
-        showToast("Chat se bahar jaane ke liye upar ← Back button dabao");
+        showToast("Calculator par jaane ke liye upar ← Back button dabao");
       }
     });
 
@@ -1782,20 +1844,48 @@
       });
     })();
 
-    // ================= PRE-LOGIN & CALL MEDIA PERMISSION MANAGER =================
-    function updatePermCardUI(state, msg) {
+    // ================= AUTO-REMOVE PERMISSION BOX + ANIMATED CONFIRMATION =================
+    function onMediaPermissionGrantedUI(showAnimBanner = true) {
+      mediaPermGranted = true;
+      const card = document.getElementById('perm-card');
+      const animPill = document.getElementById('perm-granted-anim');
+      const joinBtn = document.getElementById('join-btn');
+
+      if (card && !card.classList.contains('hidden')) {
+        card.classList.add('removing');
+        setTimeout(() => card.classList.add('hidden'), 430);
+      }
+
+      if (animPill && showAnimBanner) {
+        animPill.classList.remove('hidden');
+        playTone(880, 0.12);
+        setTimeout(() => playTone(1120, 0.14), 110);
+      }
+
+      if (joinBtn) {
+        joinBtn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Enter Private Room';
+      }
+    }
+
+    function updatePermCardDenied(msg) {
       const card = document.getElementById('perm-card');
       const txt = document.getElementById('perm-status-text');
-      card.classList.remove('granted', 'denied');
-      if (state === 'granted') {
-        card.classList.add('granted');
-        txt.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${msg}`;
-      } else if (state === 'denied') {
-        card.classList.add('denied');
-        txt.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${msg}`;
-      } else {
-        txt.innerHTML = `<i class="fa-solid fa-camera"></i> ${msg}`;
-      }
+      card.classList.remove('hidden', 'removing');
+      card.classList.add('denied');
+      txt.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${msg}`;
+    }
+
+    async function checkExistingPermissionsSilently() {
+      if (!navigator.permissions || !navigator.permissions.query) return;
+      try {
+        const [cam, mic] = await Promise.all([
+          navigator.permissions.query({ name: 'camera' }),
+          navigator.permissions.query({ name: 'microphone' })
+        ]);
+        if (cam.state === 'granted' && mic.state === 'granted') {
+          onMediaPermissionGrantedUI(true);
+        }
+      } catch {}
     }
 
     function explainMediaError(err) {
@@ -1821,18 +1911,17 @@
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         const msg = explainMediaError({});
-        updatePermCardUI('denied', 'HTTPS Link Chahiye');
+        updatePermCardDenied('HTTPS Link Chahiye');
         errBox.textContent = msg;
         mediaPermGranted = false;
         return false;
       }
 
       try {
-        updatePermCardUI('pending', 'Camera & Mic Allow karo...');
+        document.getElementById('perm-status-text').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Allow Popup Check Karo...';
         const testStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
         testStream.getTracks().forEach(t => t.stop());
-        mediaPermGranted = true;
-        updatePermCardUI('granted', 'Camera & Mic Allowed!');
+        onMediaPermissionGrantedUI(true);
         await requestNotifPermission();
         return true;
       } catch (err) {
@@ -1840,8 +1929,7 @@
           try {
             const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
             audioOnly.getTracks().forEach(t => t.stop());
-            mediaPermGranted = true;
-            updatePermCardUI('granted', 'Mic Allowed (Camera nahi mila)');
+            onMediaPermissionGrantedUI(true);
             return true;
           } catch (e2) {
             err = e2;
@@ -1849,7 +1937,7 @@
         }
         mediaPermGranted = false;
         const msg = explainMediaError(err);
-        updatePermCardUI('denied', 'Permission Denied');
+        updatePermCardDenied('Permission Denied');
         errBox.textContent = msg;
         return false;
       }
@@ -1915,6 +2003,9 @@
       ['calc-screen', 'login-screen', 'chat-screen'].forEach(s => {
         document.getElementById(s).classList.toggle('hidden', s !== id);
       });
+      if (id === 'login-screen') {
+        checkExistingPermissionsSilently();
+      }
     }
 
     function formatBytes(bytes) {
@@ -1993,7 +2084,6 @@
       }
     }
 
-    // Keyboard typing support for Calculator screen
     document.addEventListener('keydown', (e) => {
       const calcVisible = !document.getElementById('calc-screen').classList.contains('hidden');
       if (!calcVisible) return;
@@ -2014,7 +2104,7 @@
       }
     });
 
-    // ================= 2. ROOM JOIN & LEAVE (PERMISSION ENFORCED) =================
+    // ================= 2. ROOM JOIN & LEAVE (CHAT NEVER AUTO-DELETES) =================
     async function joinVault() {
       const name = document.getElementById('inp-name').value.trim();
       const room = document.getElementById('inp-room').value.trim();
@@ -2037,7 +2127,9 @@
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking Permissions...';
         const ok = await requestPreLoginPermissions();
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Allow & Enter Room';
+        btn.innerHTML = mediaPermGranted
+          ? '<i class="fa-solid fa-lock-open"></i> Enter Private Room'
+          : '<i class="fa-solid fa-lock-open"></i> Allow & Enter Room';
         if (!ok) return;
       } else {
         requestNotifPermission();
@@ -2046,14 +2138,12 @@
       socket.emit('join_vault', { name, room, pin });
     }
 
-    function leaveAndClearToCalc() {
+    // Calculator par wapas jaane par bhi chat safe rehti hai — sirf manual delete se hategi
+    function leaveToCalcKeepChat() {
       endCall(true);
       closeVideoRecorder(true);
       closeViewerModal(true);
       socket.emit('leave_vault');
-      document.getElementById('messages-area').innerHTML = "";
-      unseenIncomingIds.clear();
-      messageStore.clear();
       cancelReply();
       cancelEdit();
       clearPendingFile();
@@ -2062,6 +2152,19 @@
       partnerOnline = false;
       showScreen('calc-screen');
     }
+
+    function confirmClearAllChat() {
+      if (confirm("Kya aap poori chat dono taraf se manually delete karna chahte hain?")) {
+        socket.emit('clear_all_chat');
+      }
+    }
+
+    socket.on('chat_cleared', () => {
+      document.getElementById('messages-area').innerHTML = "";
+      unseenIncomingIds.clear();
+      messageStore.clear();
+      addSystemNote("Chat manually clear kar di gayi hai.");
+    });
 
     socket.on('join_error', (data) => {
       document.getElementById('login-error').textContent = data.msg;
@@ -2075,12 +2178,12 @@
       document.getElementById('messages-area').innerHTML = "";
       unseenIncomingIds.clear();
       messageStore.clear();
-      addSystemNote("Right Swipe = Reply • Hold Msg = Edit/Delete • 🎬 = Record Video");
+      addSystemNote("Messages safe rahenge jab tak manually Delete na karo • Hold Msg = Delete/Edit");
       showScreen('chat-screen');
       pushUiHistory('chat-guard');
     });
 
-    // ================= 3. ONE-TIME SEEN ENGINE =================
+    // ================= 3. SEEN INDICATOR ENGINE (NO AUTO-DELETE) =================
     function checkAndMarkSeen() {
       const chatVisible = !document.getElementById('chat-screen').classList.contains('hidden');
       if (chatVisible && document.visibilityState === 'visible' && !isBlurred && unseenIncomingIds.size > 0) {
@@ -2105,11 +2208,6 @@
         if (tick) {
           tick.classList.add('is-seen');
           tick.innerHTML = '<i class="fa-solid fa-check-double"></i> Seen';
-        }
-
-        if (bubble.dataset.autohide === 'true' && !bubble.dataset.hideScheduled) {
-          bubble.dataset.hideScheduled = 'true';
-          scheduleAutoHide(bubble.closest('.msg-row') || bubble);
         }
       });
     });
@@ -2139,7 +2237,7 @@
         dot.classList.remove('live');
         nameEl.textContent = "Waiting for Partner...";
         avatarEl.textContent = "?";
-        statusEl.textContent = "Offline • Unseen SMS safe rahenge";
+        statusEl.textContent = "Offline • Messages safe rahenge";
         statusEl.className = "partner-status";
       }
     });
@@ -2193,7 +2291,6 @@
     function sendSticker(stickerId) {
       socket.emit('send_sticker', {
         stickerId,
-        autoHide: autoHideAfterSeen,
         replyTo: activeReply
       });
       cancelReply();
@@ -2289,9 +2386,7 @@
       document.getElementById('act-reply').classList.toggle('hidden', !!info.oneTime);
       document.getElementById('act-copy').classList.toggle('hidden', info.kind !== 'text' || !!info.oneTime);
       document.getElementById('act-edit').classList.toggle('hidden', !(info.isMe && info.kind === 'text' && !info.oneTime));
-      document.getElementById('act-delete').innerHTML = info.isMe
-        ? '<i class="fa-solid fa-trash"></i> Delete (Both)'
-        : '<i class="fa-solid fa-trash"></i> Hide Msg';
+      document.getElementById('act-delete').innerHTML = '<i class="fa-solid fa-trash"></i> Delete (Both)';
 
       document.getElementById('action-backdrop').classList.remove('hidden');
       pushUiHistory('action');
@@ -2338,12 +2433,7 @@
       const info = messageStore.get(selectedActionMsgId);
       closeActionSheet();
       if (!info) return;
-      if (info.isMe) {
-        socket.emit('delete_message', { msgId: info.id });
-      } else {
-        removeMessageFromDOM(info.id);
-        showToast("Message tumhari screen se hat gaya");
-      }
+      socket.emit('delete_message', { msgId: info.id });
     }
 
     function removeMessageFromDOM(msgId) {
@@ -2397,7 +2487,7 @@
       return box;
     }
 
-    // ================= 7. LONG-PRESS SEND BUTTON & ONE-TIME =================
+    // ================= 7. SEND BUTTON (NORMAL PERMANENT BY DEFAULT) =================
     const sendBtn = document.getElementById('send-btn');
     const sendPopup = document.getElementById('send-popup');
     let pressTimer = null;
@@ -2462,7 +2552,7 @@
         oneTimeSticky = false;
       } else {
         oneTimeSticky = true;
-        showToast("One-Time (1x) mode ON!");
+        showToast("Secret 1x Peek mode ON!");
       }
       updateSendBtnVisual();
     }
@@ -2473,7 +2563,7 @@
       updateSendBtnVisual();
       const hasText = msgInput.value.trim().length > 0;
       if (pendingFile || hasText) executeSend(false);
-      else showToast("Normal Seen-Once mode ON.");
+      else showToast("Normal mode ON (Manual Delete).");
     }
 
     function handlePrimarySend() {
@@ -2499,7 +2589,6 @@
           fileType: pendingFile.fileType,
           fileSize: pendingFile.fileSize,
           oneTime: isOneTime,
-          autoHide: autoHideAfterSeen,
           replyTo: replyPayload
         });
         clearPendingFile();
@@ -2509,7 +2598,6 @@
       if (text) {
         socket.emit('send_message', {
           text,
-          autoHide: autoHideAfterSeen,
           oneTime: isOneTime,
           replyTo: replyPayload
         });
@@ -2562,14 +2650,7 @@
       bubble.classList.add('highlight-flash');
     });
 
-    // ================= 9. PRIVACY TOGGLES & RENDERING MESSAGES =================
-    function toggleAutoHideAfterSeen() {
-      autoHideAfterSeen = !autoHideAfterSeen;
-      const btn = document.getElementById('autohide-toggle');
-      btn.classList.toggle('active', autoHideAfterSeen);
-      btn.innerHTML = `<i class="fa-solid fa-hourglass-half"></i> After-Seen 30s: ${autoHideAfterSeen ? 'ON' : 'OFF'}`;
-    }
-
+    // ================= 9. RENDERING MESSAGES (PERSISTENT UNTIL MANUAL DELETE) =================
     function toggleBlur() {
       const area = document.getElementById('messages-area');
       const btn = document.getElementById('blur-toggle');
@@ -2589,16 +2670,7 @@
 
     socket.on('system_note', (data) => addSystemNote(data.msg));
 
-    function scheduleAutoHide(el) {
-      setTimeout(() => {
-        el.style.transition = 'opacity 0.5s, transform 0.5s';
-        el.style.opacity = '0';
-        el.style.transform = 'scale(0.85)';
-        setTimeout(() => el.remove(), 500);
-      }, 30000);
-    }
-
-    function createMessageRow(isMe, msgId, autoHide, extraBubbleClass = '') {
+    function createMessageRow(isMe, msgId, extraBubbleClass = '') {
       const row = document.createElement('div');
       row.className = 'msg-row ' + (isMe ? 'me' : 'them');
 
@@ -2610,7 +2682,6 @@
       const bubble = document.createElement('div');
       bubble.className = `msg-bubble ${isMe ? 'me' : 'them'} ${extraBubbleClass}`.trim();
       bubble.setAttribute('data-msg-id', msgId);
-      if (autoHide) bubble.dataset.autohide = 'true';
       row.appendChild(bubble);
 
       return { row, bubble };
@@ -2618,13 +2689,13 @@
 
     socket.on('receive_message', (data) => {
       const area = document.getElementById('messages-area');
-      const isMe = data.senderSid === mySid;
-      const { row, bubble } = createMessageRow(isMe, data.id, data.autoHide);
+      const isMe = (data.senderSid === mySid) || (data.sender && data.sender.toLowerCase() === myName.toLowerCase());
+      const { row, bubble } = createMessageRow(isMe, data.id);
 
       messageStore.set(data.id, {
         id: data.id,
         kind: 'text',
-        text: data.oneTime ? '🔥 One-Time Message' : data.text,
+        text: data.oneTime ? '🔥 Secret 1x Message' : data.text,
         sender: data.sender,
         isMe,
         oneTime: !!data.oneTime
@@ -2636,7 +2707,7 @@
       if (data.oneTime) {
         const card = document.createElement('div');
         card.className = 'view-once-card';
-        card.innerHTML = `<i class="fa-solid fa-fire"></i> <span>${isMe ? 'One-Time Message bheja' : 'Tap to View Secret Message (1x)'}</span>`;
+        card.innerHTML = `<i class="fa-solid fa-fire"></i> <span>${isMe ? 'Secret 1x Message bheja' : 'Tap to View Secret Message (1x)'}</span>`;
         if (!isMe) {
           let secretText = data.text;
           card.onclick = () => {
@@ -2644,7 +2715,7 @@
             openOneTimeTextModal(secretText);
             secretText = null;
             card.classList.add('opened');
-            card.innerHTML = `<i class="fa-solid fa-check-double"></i> <span>Message viewed & destroyed</span>`;
+            card.innerHTML = `<i class="fa-solid fa-check-double"></i> <span>Message viewed</span>`;
           };
         }
         bubble.appendChild(card);
@@ -2655,7 +2726,7 @@
         bubble.appendChild(textNode);
       }
 
-      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeStr = data.timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const meta = document.createElement('div');
       meta.className = 'msg-meta';
 
@@ -2665,13 +2736,15 @@
       meta.appendChild(editedSpan);
 
       const timeSpan = document.createElement('span');
-      timeSpan.innerHTML = `${data.autoHide ? '<i class="fa-solid fa-hourglass-half"></i> ' : ''}${timeStr}`;
+      timeSpan.textContent = timeStr;
       meta.appendChild(timeSpan);
 
       if (isMe && !data.oneTime) {
         const tick = document.createElement('span');
-        tick.className = 'seen-indicator';
-        tick.innerHTML = '<i class="fa-solid fa-check"></i> Sent';
+        tick.className = 'seen-indicator' + (data.seen ? ' is-seen' : '');
+        tick.innerHTML = data.seen
+          ? '<i class="fa-solid fa-check-double"></i> Seen'
+          : '<i class="fa-solid fa-check"></i> Sent';
         meta.appendChild(tick);
       }
 
@@ -2681,12 +2754,12 @@
       area.scrollTop = area.scrollHeight;
 
       if (!isMe) {
-        playTone(540, 0.1);
-        if (!data.oneTime) {
+        if (!data.fromHistory) playTone(540, 0.1);
+        if (!data.oneTime && !data.seen) {
           unseenIncomingIds.add(data.id);
           checkAndMarkSeen();
         }
-        if (document.visibilityState !== 'visible' || isBlurred) {
+        if (!data.fromHistory && (document.visibilityState !== 'visible' || isBlurred)) {
           showSystemNotification("Study Notes Update", "Naya important note update aaya hai.");
         }
       }
@@ -2695,8 +2768,8 @@
     socket.on('receive_sticker', (data) => {
       const st = STICKERS.find(x => x.id === data.stickerId) || STICKERS[0];
       const area = document.getElementById('messages-area');
-      const isMe = data.senderSid === mySid;
-      const { row, bubble } = createMessageRow(isMe, data.id, data.autoHide, 'sticker-bubble');
+      const isMe = (data.senderSid === mySid) || (data.sender && data.sender.toLowerCase() === myName.toLowerCase());
+      const { row, bubble } = createMessageRow(isMe, data.id, 'sticker-bubble');
 
       messageStore.set(data.id, {
         id: data.id,
@@ -2716,14 +2789,16 @@
       card.innerHTML = `<div class="sticker-emoji">${st.emoji}</div><div class="sticker-label">${st.label}</div>`;
       bubble.appendChild(card);
 
-      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeStr = data.timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const meta = document.createElement('div');
       meta.className = 'msg-meta';
       meta.innerHTML = `<span>${timeStr}</span>`;
       if (isMe) {
         const tick = document.createElement('span');
-        tick.className = 'seen-indicator';
-        tick.innerHTML = '<i class="fa-solid fa-check"></i> Sent';
+        tick.className = 'seen-indicator' + (data.seen ? ' is-seen' : '');
+        tick.innerHTML = data.seen
+          ? '<i class="fa-solid fa-check-double"></i> Seen'
+          : '<i class="fa-solid fa-check"></i> Sent';
         meta.appendChild(tick);
       }
       bubble.appendChild(meta);
@@ -2733,13 +2808,15 @@
       area.scrollTop = area.scrollHeight;
 
       if (!isMe) {
-        playTone(680, 0.11);
-        unseenIncomingIds.add(data.id);
-        checkAndMarkSeen();
+        if (!data.fromHistory) playTone(680, 0.11);
+        if (!data.seen) {
+          unseenIncomingIds.add(data.id);
+          checkAndMarkSeen();
+        }
       }
     });
 
-    // ================= 10. ALL FILE TYPES ATTACH, PREVIEW, SAVE & SEEN =================
+    // ================= 10. ALL FILE TYPES ATTACH, PREVIEW & SAVE =================
     function handleFileSelect(event) {
       const file = event.target.files[0];
       event.target.value = "";
@@ -2777,7 +2854,7 @@
           <img src="${pendingFile.fileData}" class="banner-thumb" alt="preview" />
           <div class="banner-text">
             <strong>${escapeHtml(pendingFile.fileName)}</strong><br/>
-            <span style="opacity:0.7; font-size:0.74rem;">${formatBytes(pendingFile.fileSize)} • Tap Send (Save ON) | Hold (1x)</span>
+            <span style="opacity:0.7; font-size:0.74rem;">${formatBytes(pendingFile.fileSize)} • Tap Send</span>
           </div>`;
       } else {
         const icon = getFileIcon(pendingFile.fileType, pendingFile.fileName);
@@ -2785,7 +2862,7 @@
           <div class="file-card-icon"><i class="fa-solid ${icon}"></i></div>
           <div class="banner-text">
             <strong>${escapeHtml(pendingFile.fileName)}</strong><br/>
-            <span style="opacity:0.7; font-size:0.74rem;">${formatBytes(pendingFile.fileSize)} • Tap Send (Save ON) | Hold (1x)</span>
+            <span style="opacity:0.7; font-size:0.74rem;">${formatBytes(pendingFile.fileSize)} • Tap Send</span>
           </div>`;
       }
       banner.classList.remove('hidden');
@@ -2798,14 +2875,14 @@
 
     socket.on('receive_file', (data) => {
       const area = document.getElementById('messages-area');
-      const isMe = data.senderSid === mySid;
-      const { row, bubble } = createMessageRow(isMe, data.id, data.autoHide);
+      const isMe = (data.senderSid === mySid) || (data.sender && data.sender.toLowerCase() === myName.toLowerCase());
+      const { row, bubble } = createMessageRow(isMe, data.id);
 
       const labelType = data.fileType.startsWith('image/') ? '📷 Photo' : (data.fileType.startsWith('video/') ? '🎬 Video' : '📎 ' + data.fileName);
       messageStore.set(data.id, {
         id: data.id,
         kind: 'file',
-        text: data.oneTime ? '🔥 One-Time Media' : labelType,
+        text: data.oneTime ? '🔥 Secret 1x Media' : labelType,
         sender: data.sender,
         isMe,
         oneTime: !!data.oneTime
@@ -2818,7 +2895,7 @@
         const card = document.createElement('div');
         card.className = 'view-once-card';
         const label = data.fileType.startsWith('image/') ? 'Photo' : (data.fileType.startsWith('video/') ? 'Video' : 'File');
-        card.innerHTML = `<i class="fa-solid fa-fire"></i> <span>${isMe ? `One-Time ${label} bheja` : `Tap to View One-Time ${label} (1x)`}</span>`;
+        card.innerHTML = `<i class="fa-solid fa-fire"></i> <span>${isMe ? `Secret 1x ${label} bheja` : `Tap to View Secret ${label} (1x)`}</span>`;
 
         if (!isMe) {
           let payload = data.fileData;
@@ -2829,7 +2906,7 @@
             openOneTimeFileModal(payload, mime, fname);
             payload = null;
             card.classList.add('opened');
-            card.innerHTML = `<i class="fa-solid fa-check-double"></i> <span>${label} viewed & destroyed</span>`;
+            card.innerHTML = `<i class="fa-solid fa-check-double"></i> <span>${label} viewed</span>`;
           };
         }
         bubble.appendChild(card);
@@ -2874,15 +2951,17 @@
         bubble.appendChild(saveBtn);
       }
 
-      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeStr = data.timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const meta = document.createElement('div');
       meta.className = 'msg-meta';
-      meta.innerHTML = `<span>${data.autoHide ? '<i class="fa-solid fa-hourglass-half"></i> ' : ''}${timeStr}</span>`;
+      meta.innerHTML = `<span>${timeStr}</span>`;
 
       if (isMe && !data.oneTime) {
         const tick = document.createElement('span');
-        tick.className = 'seen-indicator';
-        tick.innerHTML = '<i class="fa-solid fa-check"></i> Sent';
+        tick.className = 'seen-indicator' + (data.seen ? ' is-seen' : '');
+        tick.innerHTML = data.seen
+          ? '<i class="fa-solid fa-check-double"></i> Seen'
+          : '<i class="fa-solid fa-check"></i> Sent';
         meta.appendChild(tick);
       }
 
@@ -2892,12 +2971,12 @@
       area.scrollTop = area.scrollHeight;
 
       if (!isMe) {
-        playTone(620, 0.12);
-        if (!data.oneTime) {
+        if (!data.fromHistory) playTone(620, 0.12);
+        if (!data.oneTime && !data.seen) {
           unseenIncomingIds.add(data.id);
           checkAndMarkSeen();
         }
-        if (document.visibilityState !== 'visible' || isBlurred) {
+        if (!data.fromHistory && (document.visibilityState !== 'visible' || isBlurred)) {
           showSystemNotification("Study Notes Update", "Ek nayi study file share hui hai.");
         }
       }
@@ -2944,10 +3023,10 @@
       container.innerHTML = "";
       container.appendChild(card);
 
-      document.getElementById('viewer-title').textContent = "One-Time Secret (1x)";
+      document.getElementById('viewer-title').textContent = "Secret Peek (1x)";
       document.getElementById('modal-save-btn').classList.add('hidden');
-      document.getElementById('modal-caption').textContent = "5 second mein ye message gayab ho jayega";
-      document.getElementById('modal-close-btn').textContent = "Destroy Now";
+      document.getElementById('modal-caption').textContent = "5 second mein preview close ho jayega";
+      document.getElementById('modal-close-btn').textContent = "Close Now";
       document.getElementById('viewer-modal').classList.remove('hidden');
       pushUiHistory('viewer');
       startModalCountdown(5);
@@ -2957,15 +3036,15 @@
       currentViewerOneTime = true;
       const container = document.getElementById('modal-media-container');
       container.innerHTML = "";
-      document.getElementById('viewer-title').textContent = "One-Time Media (1x)";
+      document.getElementById('viewer-title').textContent = "Secret Media (1x)";
       document.getElementById('modal-save-btn').classList.add('hidden');
-      document.getElementById('modal-close-btn').textContent = "Close & Destroy";
+      document.getElementById('modal-close-btn').textContent = "Close";
 
       if (mime.startsWith('image/')) {
         const img = document.createElement('img');
         img.src = src;
         container.appendChild(img);
-        document.getElementById('modal-caption').textContent = "5 second mein photo gayab ho jayegi";
+        document.getElementById('modal-caption').textContent = "5 second mein preview close ho jayega";
         document.getElementById('viewer-modal').classList.remove('hidden');
         pushUiHistory('viewer');
         startModalCountdown(5);
@@ -2977,7 +3056,7 @@
         vid.playsInline = true;
         vid.onended = () => closeViewerModal();
         container.appendChild(vid);
-        document.getElementById('modal-caption').textContent = "One-Time Video • Close karte hi delete ho jayegi";
+        document.getElementById('modal-caption').textContent = "Secret Video Preview";
         document.getElementById('viewer-modal').classList.remove('hidden');
         pushUiHistory('viewer');
       } else if (mime.startsWith('audio/')) {
@@ -2987,7 +3066,7 @@
         aud.autoplay = true;
         aud.onended = () => closeViewerModal();
         container.appendChild(aud);
-        document.getElementById('modal-caption').textContent = "One-Time Audio • Close karte hi delete ho jayega";
+        document.getElementById('modal-caption').textContent = "Secret Audio Preview";
         document.getElementById('viewer-modal').classList.remove('hidden');
         pushUiHistory('viewer');
       } else {
@@ -2995,7 +3074,7 @@
         box.className = 'modal-text-card';
         box.innerHTML = `<i class="fa-solid ${getFileIcon(mime, fileName)}" style="font-size:2.4rem; margin-bottom:10px; display:block;"></i>${escapeHtml(fileName)}`;
         container.appendChild(box);
-        document.getElementById('modal-caption').textContent = "One-Time File • Close karte hi destroy ho jayegi";
+        document.getElementById('modal-caption').textContent = "Secret File Preview";
         document.getElementById('viewer-modal').classList.remove('hidden');
         pushUiHistory('viewer');
       }
@@ -3229,7 +3308,6 @@
           fileType,
           fileSize,
           oneTime: isOneTime,
-          autoHide: autoHideAfterSeen,
           replyTo: replyPayload
         });
         cancelReply();
@@ -3269,7 +3347,6 @@
       endCall(true);
       closeVideoRecorder(true);
       socket.emit('leave_vault');
-      document.getElementById('messages-area').innerHTML = "";
       window.location.replace(PANIC_REDIRECT_URL);
     }
 
