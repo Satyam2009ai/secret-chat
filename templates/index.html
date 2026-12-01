@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QuickCalc • Smart Calculator</title>
-  <script src="[https://cdn.socket.io/4.7.5/socket.io.min.js](https://cdn.socket.io/4.7.5/socket.io.min.js)"></script>
-  <link href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css)" rel="stylesheet" />
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
   <style>
     :root {
       --accent-1: #ff4ecd;
@@ -70,21 +70,22 @@
       inset: 0;
       display: flex;
       flex-direction: column;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 5;
     }
 
     .hidden {
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.96);
-      z-index: -1;
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      z-index: -1 !important;
     }
 
     /* ================= 1. STEALTH CALCULATOR ================= */
     #calc-screen {
       padding: 24px 20px;
       justify-content: flex-end;
-      background: rgba(10, 12, 26, 0.85);
+      background: rgba(10, 12, 26, 0.88);
+      z-index: 10;
     }
 
     .calc-brand {
@@ -97,13 +98,19 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      pointer-events: none;
     }
 
-    .calc-display-wrap { text-align: right; padding: 20px 10px 28px; }
+    .calc-display-wrap {
+      text-align: right;
+      padding: 20px 10px 24px;
+      pointer-events: none;
+    }
+
     .calc-expr { font-size: 1.1rem; color: var(--text-dim); min-height: 24px; word-break: break-all; }
 
     .calc-value {
-      font-size: 3.4rem;
+      font-size: 3.3rem;
       font-weight: 600;
       margin-top: 6px;
       word-break: break-all;
@@ -113,24 +120,33 @@
       -webkit-text-fill-color: transparent;
     }
 
-    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 13px;
+      position: relative;
+      z-index: 12;
+    }
 
     .calc-btn {
       aspect-ratio: 1 / 1;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.09);
       color: #fff;
       font-size: 1.45rem;
       font-weight: 500;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.2s ease;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.1s ease, background 0.15s ease;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .calc-btn:active { transform: scale(0.9); }
+    .calc-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.2); }
     .calc-btn.op { background: rgba(0, 229, 255, 0.18); color: #70f3ff; }
     .calc-btn.fn { background: rgba(255, 78, 205, 0.18); color: #ff9be4; }
     .calc-btn.eq {
@@ -142,7 +158,7 @@
     .calc-btn.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; }
 
     /* ================= 2. ROOM LOGIN + PERMISSION GATE ================= */
-    #login-screen { justify-content: center; padding: 24px; gap: 13px; overflow-y: auto; }
+    #login-screen { justify-content: center; padding: 24px; gap: 13px; overflow-y: auto; z-index: 15; }
 
     .vault-badge {
       width: 72px;
@@ -250,7 +266,7 @@
     .back-calc-link { text-align: center; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; margin-top: 2px; }
 
     /* ================= 3. WHATSAPP-STYLE CHAT SCREEN ================= */
-    #chat-screen { display: flex; flex-direction: column; }
+    #chat-screen { display: flex; flex-direction: column; z-index: 20; }
 
     .chat-header {
       padding: 11px 12px;
@@ -629,7 +645,6 @@
       font-size: 0.82rem;
     }
 
-    .composer-banner.hidden { display: none; }
     .banner-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .banner-thumb { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.25); }
     .banner-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -858,8 +873,6 @@
       padding: 16px;
     }
 
-    .action-backdrop.hidden { display: none; }
-
     .action-sheet {
       width: 100%;
       background: rgba(20, 22, 48, 0.98);
@@ -904,7 +917,6 @@
     .sheet-btn.copy { background: rgba(0, 245, 155, 0.2); color: #8dffcf; }
     .sheet-btn.edit { background: rgba(255, 214, 0, 0.22); color: #ffe680; }
     .sheet-btn.del { background: rgba(255, 59, 92, 0.26); color: #ff8599; }
-    .sheet-btn.hidden { display: none; }
 
     /* ================= FIXED VIEWER MODAL (ALWAYS VISIBLE BACK BAR) ================= */
     .modal-overlay {
@@ -1276,7 +1288,7 @@
       position: absolute;
       top: 16px;
       left: 50%;
-      transform: translateX(-50%) translateY(-100px);
+      transform: translateX(-50%) translateY(-120px);
       background: rgba(15, 20, 42, 0.96);
       border: 1px solid var(--accent-2);
       color: #fff;
@@ -1288,6 +1300,7 @@
       max-width: 90%;
       text-align: center;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
     }
 
     .toast.show { transform: translateX(-50%) translateY(0); }
@@ -1309,29 +1322,29 @@
         <div id="calc-val" class="calc-value">0</div>
       </div>
       <div class="calc-grid">
-        <button class="calc-btn fn" onclick="calcClear()">C</button>
-        <button class="calc-btn fn" onclick="calcBack()"><i class="fa-solid fa-delete-left"></i></button>
-        <button class="calc-btn op" onclick="calcAdd('%')">%</button>
-        <button class="calc-btn op" onclick="calcAdd('/')">÷</button>
+        <button type="button" class="calc-btn fn" onclick="calcClear()">C</button>
+        <button type="button" class="calc-btn fn" onclick="calcBack()"><i class="fa-solid fa-delete-left"></i></button>
+        <button type="button" class="calc-btn op" onclick="calcAdd('%')">%</button>
+        <button type="button" class="calc-btn op" onclick="calcAdd('/')">÷</button>
 
-        <button class="calc-btn" onclick="calcAdd('7')">7</button>
-        <button class="calc-btn" onclick="calcAdd('8')">8</button>
-        <button class="calc-btn" onclick="calcAdd('9')">9</button>
-        <button class="calc-btn op" onclick="calcAdd('*')">×</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('7')">7</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('8')">8</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('9')">9</button>
+        <button type="button" class="calc-btn op" onclick="calcAdd('*')">×</button>
 
-        <button class="calc-btn" onclick="calcAdd('4')">4</button>
-        <button class="calc-btn" onclick="calcAdd('5')">5</button>
-        <button class="calc-btn" onclick="calcAdd('6')">6</button>
-        <button class="calc-btn op" onclick="calcAdd('-')">−</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('4')">4</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('5')">5</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('6')">6</button>
+        <button type="button" class="calc-btn op" onclick="calcAdd('-')">−</button>
 
-        <button class="calc-btn" onclick="calcAdd('1')">1</button>
-        <button class="calc-btn" onclick="calcAdd('2')">2</button>
-        <button class="calc-btn" onclick="calcAdd('3')">3</button>
-        <button class="calc-btn op" onclick="calcAdd('+')">+</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('1')">1</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('2')">2</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('3')">3</button>
+        <button type="button" class="calc-btn op" onclick="calcAdd('+')">+</button>
 
-        <button class="calc-btn zero" onclick="calcAdd('0')">0</button>
-        <button class="calc-btn" onclick="calcAdd('.')">.</button>
-        <button class="calc-btn eq" onclick="calcEqual()">=</button>
+        <button type="button" class="calc-btn zero" onclick="calcAdd('0')">0</button>
+        <button type="button" class="calc-btn" onclick="calcAdd('.')">.</button>
+        <button type="button" class="calc-btn eq" onclick="calcEqual()">=</button>
       </div>
     </div>
 
@@ -1351,7 +1364,7 @@
       <input id="inp-pin" class="input-box" type="password" inputmode="numeric" placeholder="4-Digit Secret PIN (e.g. 4829)" maxlength="8" />
 
       <div id="login-error" class="error-msg"></div>
-      <button id="join-btn" class="primary-btn" onclick="joinVault()"><i class="fa-solid fa-lock-open"></i> Allow & Enter Room</button>
+      <button type="button" id="join-btn" class="primary-btn" onclick="joinVault()"><i class="fa-solid fa-lock-open"></i> Allow & Enter Room</button>
       <div class="back-calc-link" onclick="showScreen('calc-screen')"><i class="fa-solid fa-arrow-left"></i> Wapas Calculator pe jao</div>
     </div>
 
@@ -1359,7 +1372,7 @@
     <div id="chat-screen" class="screen hidden">
       <div class="chat-header">
         <div class="partner-info">
-          <button class="back-btn" title="Back & Clear Seen Chat" onclick="leaveAndClearToCalc()">
+          <button type="button" class="back-btn" title="Back & Clear Seen Chat" onclick="leaveAndClearToCalc()">
             <i class="fa-solid fa-arrow-left"></i>
           </button>
           <div class="avatar-wrap">
@@ -1373,16 +1386,16 @@
         </div>
 
         <div class="header-actions">
-          <button class="circle-icon-btn btn-voice" title="Voice Call" onclick="initiateCall('audio')">
+          <button type="button" class="circle-icon-btn btn-voice" title="Voice Call" onclick="initiateCall('audio')">
             <i class="fa-solid fa-phone"></i>
           </button>
-          <button class="circle-icon-btn btn-video" title="Video Call" onclick="initiateCall('video')">
+          <button type="button" class="circle-icon-btn btn-video" title="Video Call" onclick="initiateCall('video')">
             <i class="fa-solid fa-video"></i>
           </button>
-          <button class="circle-icon-btn btn-knock" title="Send Disguised Alert" onclick="sendKnock()">
+          <button type="button" class="circle-icon-btn btn-knock" title="Send Disguised Alert" onclick="sendKnock()">
             <i class="fa-solid fa-bell"></i>
           </button>
-          <button class="circle-icon-btn btn-panic" title="Panic Escape" onclick="triggerPanic()">
+          <button type="button" class="circle-icon-btn btn-panic" title="Panic Escape" onclick="triggerPanic()">
             <i class="fa-solid fa-shield-halved"></i>
           </button>
         </div>
@@ -1391,10 +1404,10 @@
       <div class="privacy-bar">
         <span id="room-label">Room: ---</span>
         <div style="display:flex; gap:6px;">
-          <button id="autohide-toggle" class="pill-toggle" onclick="toggleAutoHideAfterSeen()">
+          <button type="button" id="autohide-toggle" class="pill-toggle" onclick="toggleAutoHideAfterSeen()">
             <i class="fa-solid fa-hourglass-half"></i> After-Seen 30s: OFF
           </button>
-          <button id="blur-toggle" class="pill-toggle" onclick="toggleBlur()">
+          <button type="button" id="blur-toggle" class="pill-toggle" onclick="toggleBlur()">
             <i class="fa-solid fa-eye-slash"></i> Blur
           </button>
         </div>
@@ -1411,7 +1424,7 @@
             <span id="reply-banner-text" style="opacity:0.8; font-size:0.75rem;"></span>
           </div>
         </div>
-        <button class="banner-close" onclick="cancelReply()" title="Cancel Reply">
+        <button type="button" class="banner-close" onclick="cancelReply()" title="Cancel Reply">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -1422,7 +1435,7 @@
           <i class="fa-solid fa-pen" style="color:#ffe066;"></i>
           <div class="banner-text" id="edit-banner-text">Editing...</div>
         </div>
-        <button class="banner-close" onclick="cancelEdit()" title="Cancel Edit">
+        <button type="button" class="banner-close" onclick="cancelEdit()" title="Cancel Edit">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -1430,7 +1443,7 @@
       <!-- Pending File Preview Banner -->
       <div id="file-banner" class="composer-banner hidden">
         <div class="banner-left" id="file-banner-content"></div>
-        <button class="banner-close" onclick="clearPendingFile()" title="Remove File">
+        <button type="button" class="banner-close" onclick="clearPendingFile()" title="Remove File">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -1438,8 +1451,8 @@
       <!-- Emoji & Sticker Tray -->
       <div id="emoji-sticker-tray" class="emoji-sticker-tray">
         <div class="tray-tabs">
-          <button id="tab-emoji" class="tray-tab-btn active" onclick="switchTrayTab('emoji')">😊 Emojis</button>
-          <button id="tab-sticker" class="tray-tab-btn" onclick="switchTrayTab('sticker')">✨ Stickers</button>
+          <button type="button" id="tab-emoji" class="tray-tab-btn active" onclick="switchTrayTab('emoji')">😊 Emojis</button>
+          <button type="button" id="tab-sticker" class="tray-tab-btn" onclick="switchTrayTab('sticker')">✨ Stickers</button>
         </div>
         <div class="tray-body">
           <div id="emoji-grid" class="emoji-grid"></div>
@@ -1450,30 +1463,30 @@
       <!-- Bottom Input Bar -->
       <div class="chat-input-bar">
         <input type="file" id="file-input" accept="*/*" style="display:none" onchange="handleFileSelect(event)" />
-        <button class="mini-circle-btn btn-emoji" title="Emoji & Stickers" onclick="toggleEmojiTray()">
+        <button type="button" class="mini-circle-btn btn-emoji" title="Emoji & Stickers" onclick="toggleEmojiTray()">
           <i class="fa-regular fa-face-smile"></i>
         </button>
-        <button class="mini-circle-btn btn-attach" title="Send Photo / Video / File from Gallery" onclick="document.getElementById('file-input').click()">
+        <button type="button" class="mini-circle-btn btn-attach" title="Send Photo / Video / File from Gallery" onclick="document.getElementById('file-input').click()">
           <i class="fa-solid fa-paperclip"></i>
         </button>
-        <button class="mini-circle-btn btn-rec-vid" title="Record Live Video" onclick="openVideoRecorder()">
+        <button type="button" class="mini-circle-btn btn-rec-vid" title="Record Live Video" onclick="openVideoRecorder()">
           <i class="fa-solid fa-clapperboard"></i>
         </button>
         <input id="msg-input" class="msg-input" type="text" placeholder="Message likho..." autocomplete="off" />
 
         <div class="send-wrap">
           <div id="send-popup" class="send-popup">
-            <button class="popup-option fire" onclick="chooseOneTimeSend()">
+            <button type="button" class="popup-option fire" onclick="chooseOneTimeSend()">
               <i class="fa-solid fa-fire"></i>
               <span>Send One-Time (1x)</span>
             </button>
-            <button class="popup-option normal" onclick="chooseNormalSend()">
+            <button type="button" class="popup-option normal" onclick="chooseNormalSend()">
               <i class="fa-solid fa-paper-plane"></i>
               <span>Normal Send (Seen-Once)</span>
             </button>
           </div>
 
-          <button id="send-btn" class="send-circle-btn" oncontextmenu="return false;" title="Tap: Normal | Hold: One-Time">
+          <button type="button" id="send-btn" class="send-circle-btn" oncontextmenu="return false;" title="Tap: Normal | Hold: One-Time">
             <i id="send-btn-icon" class="fa-solid fa-paper-plane"></i>
           </button>
           <span id="onetime-badge" class="send-badge">1</span>
@@ -1486,18 +1499,18 @@
       <div class="action-sheet" onclick="event.stopPropagation()">
         <div id="action-preview" class="action-preview">Message options</div>
         <div class="action-grid">
-          <button id="act-reply" class="sheet-btn reply" onclick="actionReply()"><i class="fa-solid fa-reply"></i> Reply</button>
-          <button id="act-copy" class="sheet-btn copy" onclick="actionCopy()"><i class="fa-solid fa-copy"></i> Copy</button>
-          <button id="act-edit" class="sheet-btn edit" onclick="actionEdit()"><i class="fa-solid fa-pen"></i> Edit</button>
-          <button id="act-delete" class="sheet-btn del" onclick="actionDelete()"><i class="fa-solid fa-trash"></i> Delete</button>
+          <button type="button" id="act-reply" class="sheet-btn reply" onclick="actionReply()"><i class="fa-solid fa-reply"></i> Reply</button>
+          <button type="button" id="act-copy" class="sheet-btn copy" onclick="actionCopy()"><i class="fa-solid fa-copy"></i> Copy</button>
+          <button type="button" id="act-edit" class="sheet-btn edit" onclick="actionEdit()"><i class="fa-solid fa-pen"></i> Edit</button>
+          <button type="button" id="act-delete" class="sheet-btn del" onclick="actionDelete()"><i class="fa-solid fa-trash"></i> Delete</button>
         </div>
       </div>
     </div>
 
-    <!-- ================= FIXED VIEW-ONCE / PHOTO PREVIEW MODAL ================= -->
+    <!-- ================= FIXED VIEWER MODAL (ALWAYS VISIBLE BACK BAR) ================= -->
     <div id="viewer-modal" class="modal-overlay hidden">
       <div class="viewer-topbar">
-        <button class="viewer-back-btn" onclick="closeViewerModal()">
+        <button type="button" class="viewer-back-btn" onclick="closeViewerModal()">
           <i class="fa-solid fa-arrow-left"></i> Back
         </button>
         <div id="viewer-title" class="viewer-title">Preview</div>
@@ -1509,10 +1522,10 @@
         <div id="timer-bar-wrap" class="timer-bar-wrap hidden"><div id="timer-bar" class="timer-bar-fill"></div></div>
         <div id="modal-caption" style="font-size:0.82rem; color:#ff9be4; text-align:center;"></div>
         <div class="viewer-footer-btns">
-          <button id="modal-save-btn" class="save-file-btn hidden" style="padding:10px 18px; font-size:0.86rem;">
+          <button type="button" id="modal-save-btn" class="save-file-btn hidden" style="padding:10px 18px; font-size:0.86rem;">
             <i class="fa-solid fa-download"></i> Save
           </button>
-          <button id="modal-close-btn" class="modal-close-btn" onclick="closeViewerModal()">Close</button>
+          <button type="button" id="modal-close-btn" class="modal-close-btn" onclick="closeViewerModal()">Close</button>
         </div>
       </div>
     </div>
@@ -1520,14 +1533,14 @@
     <!-- ================= IN-APP VIDEO RECORDER MODAL ================= -->
     <div id="recorder-modal" class="hidden">
       <div class="viewer-topbar">
-        <button class="viewer-back-btn" onclick="closeVideoRecorder()">
+        <button type="button" class="viewer-back-btn" onclick="closeVideoRecorder()">
           <i class="fa-solid fa-arrow-left"></i> Back
         </button>
         <div class="rec-timer-pill">
           <span id="rec-dot" class="rec-dot"></span>
           <span id="rec-timer-text">00:00 / 01:00</span>
         </div>
-        <button id="rec-flip-btn" class="viewer-back-btn" onclick="flipRecorderCamera()" title="Flip Camera">
+        <button type="button" id="rec-flip-btn" class="viewer-back-btn" onclick="flipRecorderCamera()" title="Flip Camera">
           <i class="fa-solid fa-camera-rotate"></i>
         </button>
       </div>
@@ -1538,17 +1551,17 @@
       </div>
 
       <div class="rec-controls">
-        <button id="rec-shutter-btn" class="shutter-btn" onclick="toggleVideoRecording()" title="Start / Stop Recording">
+        <button type="button" id="rec-shutter-btn" class="shutter-btn" onclick="toggleVideoRecording()" title="Start / Stop Recording">
           <i id="rec-shutter-icon" class="fa-solid fa-video" style="color:#fff; font-size:1.3rem;"></i>
         </button>
 
-        <button id="rec-retake-btn" class="rec-action-btn retake hidden" onclick="retakeVideo()">
+        <button type="button" id="rec-retake-btn" class="rec-action-btn retake hidden" onclick="retakeVideo()">
           <i class="fa-solid fa-rotate-left"></i> Retake
         </button>
-        <button id="rec-send-normal-btn" class="rec-action-btn send-norm hidden" onclick="sendRecordedVideo(false)">
+        <button type="button" id="rec-send-normal-btn" class="rec-action-btn send-norm hidden" onclick="sendRecordedVideo(false)">
           <i class="fa-solid fa-paper-plane"></i> Send Video
         </button>
-        <button id="rec-send-1x-btn" class="rec-action-btn send-1x hidden" onclick="sendRecordedVideo(true)">
+        <button type="button" id="rec-send-1x-btn" class="rec-action-btn send-1x hidden" onclick="sendRecordedVideo(true)">
           <i class="fa-solid fa-fire"></i> Send 1x
         </button>
       </div>
@@ -1570,7 +1583,7 @@
         <div id="filter-panel" class="filter-panel">
           <div class="ring-light-row">
             <span style="font-size:0.8rem; font-weight:700; color:#8cf4ff;"><i class="fa-solid fa-wand-magic-sparkles"></i> Beauty & Light</span>
-            <button id="ring-light-btn" class="pill-toggle" onclick="toggleRingLight()">
+            <button type="button" id="ring-light-btn" class="pill-toggle" onclick="toggleRingLight()">
               <i class="fa-solid fa-sun"></i> Screen Light: OFF
             </button>
           </div>
@@ -1591,16 +1604,16 @@
         </div>
 
         <div id="incoming-controls" class="call-controls hidden">
-          <button class="call-btn end" onclick="rejectCall()"><i class="fa-solid fa-phone-slash"></i></button>
-          <button class="call-btn accept" onclick="acceptCall()"><i class="fa-solid fa-phone"></i></button>
+          <button type="button" class="call-btn end" onclick="rejectCall()"><i class="fa-solid fa-phone-slash"></i></button>
+          <button type="button" class="call-btn accept" onclick="acceptCall()"><i class="fa-solid fa-phone"></i></button>
         </div>
 
         <div id="active-controls" class="call-controls hidden">
-          <button id="btn-mute" class="call-btn" onclick="toggleMute()" title="Mute"><i class="fa-solid fa-microphone"></i></button>
-          <button id="btn-cam" class="call-btn" onclick="toggleCamera()" title="Camera On/Off"><i class="fa-solid fa-video"></i></button>
-          <button id="btn-flip" class="call-btn" onclick="switchCamera()" title="Switch Camera"><i class="fa-solid fa-camera-rotate"></i></button>
-          <button id="btn-filter" class="call-btn" onclick="toggleFilterPanel()" title="Beauty & Filters"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-          <button class="call-btn end" onclick="endCall(true)" title="End Call"><i class="fa-solid fa-phone-slash"></i></button>
+          <button type="button" id="btn-mute" class="call-btn" onclick="toggleMute()" title="Mute"><i class="fa-solid fa-microphone"></i></button>
+          <button type="button" id="btn-cam" class="call-btn" onclick="toggleCamera()" title="Camera On/Off"><i class="fa-solid fa-video"></i></button>
+          <button type="button" id="btn-flip" class="call-btn" onclick="switchCamera()" title="Switch Camera"><i class="fa-solid fa-camera-rotate"></i></button>
+          <button type="button" id="btn-filter" class="call-btn" onclick="toggleFilterPanel()" title="Beauty & Filters"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+          <button type="button" class="call-btn end" onclick="endCall(true)" title="End Call"><i class="fa-solid fa-phone-slash"></i></button>
         </div>
       </div>
     </div>
@@ -1609,7 +1622,7 @@
   <script>
     // ================= CONFIG =================
     const SECRET_CALC_CODE = "143";
-    const PANIC_REDIRECT_URL = "[https://en.wikipedia.org/wiki/Engineering_physics](https://en.wikipedia.org/wiki/Engineering_physics)";
+    const PANIC_REDIRECT_URL = "https://en.wikipedia.org/wiki/Engineering_physics";
     const MAX_FILE_MB = 15;
     const MAX_RECORD_SECONDS = 60;
 
@@ -1645,7 +1658,7 @@
       { id: "bw",      name: "B&W Classic", css: "grayscale(1) contrast(1.12)" }
     ];
 
-    const socket = io();
+    const socket = (typeof io !== 'undefined') ? io() : { on: () => {}, emit: () => {} };
     let swRegistration = null;
     let mySid = null;
     let myName = "Me";
@@ -1739,6 +1752,7 @@
       const eGrid = document.getElementById('emoji-grid');
       EMOJIS.forEach(em => {
         const b = document.createElement('button');
+        b.type = 'button';
         b.className = 'emoji-btn';
         b.textContent = em;
         b.onclick = () => insertEmoji(em);
@@ -1748,6 +1762,7 @@
       const sGrid = document.getElementById('sticker-grid');
       STICKERS.forEach(st => {
         const b = document.createElement('button');
+        b.type = 'button';
         b.className = 'sticker-pick-btn';
         b.style.background = st.bg;
         b.innerHTML = `<span class="st-ico">${st.emoji}</span><span class="st-txt">${st.label}</span>`;
@@ -1758,6 +1773,7 @@
       const fChips = document.getElementById('filter-chips');
       VIDEO_FILTERS.forEach(f => {
         const c = document.createElement('button');
+        c.type = 'button';
         c.className = 'filter-chip' + (f.id === activeFilterId ? ' active' : '');
         c.textContent = f.name;
         c.dataset.filterId = f.id;
@@ -1950,7 +1966,7 @@
       }
     }
 
-    // ================= 1. CALCULATOR LOGIC =================
+    // ================= 1. CALCULATOR LOGIC (TAP + KEYBOARD BOTH) =================
     let calcStr = "";
     function updateCalcUI(res = null) {
       document.getElementById('calc-val').textContent = res !== null ? res : (calcStr || "0");
@@ -1976,6 +1992,27 @@
         calcStr = "";
       }
     }
+
+    // Keyboard typing support for Calculator screen
+    document.addEventListener('keydown', (e) => {
+      const calcVisible = !document.getElementById('calc-screen').classList.contains('hidden');
+      if (!calcVisible) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (/^[0-9+\-*/.%()]$/.test(e.key)) {
+        e.preventDefault();
+        calcAdd(e.key);
+      } else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        calcEqual();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        calcBack();
+      } else if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') {
+        e.preventDefault();
+        calcClear();
+      }
+    });
 
     // ================= 2. ROOM JOIN & LEAVE (PERMISSION ENFORCED) =================
     async function joinVault() {
@@ -2830,6 +2867,7 @@
         }
 
         const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
         saveBtn.className = 'save-file-btn';
         saveBtn.innerHTML = `<i class="fa-solid fa-download"></i> Save`;
         saveBtn.onclick = () => saveFileToDevice(data.fileData, data.fileName);
