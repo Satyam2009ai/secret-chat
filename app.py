@@ -1,5 +1,8 @@
+import os
+import json
 import time
 import uuid
+import sqlite3
 from datetime import datetime
 from flask import Flask, render_template, request, Response
 from flask_socketio import SocketIO, emit, join_room, leave_room
@@ -16,13 +19,55 @@ socketio = SocketIO(
     ping_interval=25
 )
 
-# Pure RAM storage (Messages stay until manually deleted)
-rooms = {}
-sid_to_room = {}
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vault_chat.db')
 
-MAX_HISTORY_TEXTS = 250
-MAX_HISTORY_FILES = 15
-MAX_STORED_FILE_BYTES = 12 * 1024 * 1024
+# Live online presence & pending knock (messages are stored permanently in SQLite)
+active_users = {}      # room_id -> { sid: name }
+pending_knocks = {}    # room_id -> { sender, sender_key, ts }
+sid_to_room = {}       # sid -> room_id
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS rooms (
+                room_id TEXT PRIMARY KEY,
+                pin TEXT NOT NULL,
+                created_at REAL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id TEXT PRIMARY KEY,
+                room_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                text TEXT,
+                sticker_id TEXT,
+                file_data TEXT,
+                file_name TEXT,
+                file_type TEXT,
+                file_size INTEGER,
+                sender TEXT NOT NULL,
+                sender_key TEXT NOT NULL,
+                sender_sid TEXT,
+                edited INTEGER DEFAULT 0,
+                reply_to TEXT,
+                seen INTEGER DEFAULT 0,
+                time_str TEXT,
+                ts REAL
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_msg_room_ts ON messages(room_id, ts)")
+        conn.commit()
+
+
+init_db()
 
 
 def now_hhmm():
@@ -30,9 +75,7 @@ def now_hhmm():
 
 
 def broadcast_room_status(room_id):
-    if room_id not in rooms:
-        return
-    users = rooms[room_id]['users']
+    users = active_users.get(room_id, {})
     user_list = [{'sid': s, 'name': n} for s, n in users.items()]
     emit('room_status', {
         'count': len(users),
@@ -79,6 +122,7 @@ def handle_join(data):
     room_id = str(data.get('room', '')).strip().lower()
     pin = str(data.get('pin', '')).strip()
     name = str(data.get('name', '')).strip()
+    is_reconnect = bool(data.get('isReconnect', False))
     sid = request.sid
 
     if not name:
@@ -89,90 +133,108 @@ def handle_join(data):
         emit('join_error', {'msg': 'Room name aur kam se kam 4-digit PIN daalo!'})
         return
 
-    if room_id not in rooms:
-        rooms[room_id] = {
-            'pin': pin,
-            'users': {},
-            'history': [],
-            'pending_knock': None
-        }
+    with get_db() as conn:
+        row = conn.execute("SELECT pin FROM rooms WHERE room_id = ?", (room_id,)).fetchone()
+        if row is None:
+            conn.execute(
+                "INSERT INTO rooms (room_id, pin, created_at) VALUES (?, ?, ?)",
+                (room_id, pin, time.time())
+            )
+            conn.commit()
+        elif row['pin'] != pin:
+            emit('join_error', {'msg': 'Galat PIN hai! Sahi secret PIN enter karo.'})
+            return
 
-    room = rooms[room_id]
+    if room_id not in active_users:
+        active_users[room_id] = {}
 
-    if room['pin'] != pin:
-        emit('join_error', {'msg': 'Galat PIN hai! Sahi secret PIN enter karo.'})
-        return
+    users = active_users[room_id]
+    my_key = name.lower()
 
-    if len(room['users']) >= 2 and sid not in room['users']:
-        emit('join_error', {'msg': 'Room Locked hai! Is room mein already 2 log baat kar rahe hain.'})
-        return
-
-    for existing_sid, existing_name in room['users'].items():
-        if existing_sid != sid and existing_name.lower() == name.lower():
+    # Agar same nickname ka purana stale socket reconnect hua hai to usko replace karo
+    stale_sids = [s for s, n in users.items() if s != sid and n.lower() == my_key]
+    if stale_sids:
+        if is_reconnect:
+            for old_s in stale_sids:
+                users.pop(old_s, None)
+                sid_to_room.pop(old_s, None)
+        else:
             emit('join_error', {'msg': 'Ye nickname tumhare partner ne liya hai! Apna alag nickname daalo.'})
             return
 
+    if len(users) >= 2 and sid not in users:
+        emit('join_error', {'msg': 'Room Locked hai! Is room mein already 2 log baat kar rahe hain.'})
+        return
+
     join_room(room_id)
-    room['users'][sid] = name
+    users[sid] = name
     sid_to_room[sid] = room_id
-    my_key = name.lower()
 
     emit('join_success', {
         'room': room_id,
         'mySid': sid,
-        'myName': name
+        'myName': name,
+        'isReconnect': is_reconnect
     })
 
     broadcast_room_status(room_id)
 
-    pk = room.get('pending_knock')
+    pk = pending_knocks.get(room_id)
     if pk and pk['sender_key'] != my_key:
         emit('knock_received', {
             'sender': pk['sender'],
             'msg': 'Study Reminder: Physics notes update check kar lo!'
         })
-        room['pending_knock'] = None
+        pending_knocks.pop(room_id, None)
 
-    # Poori chat history wapas load karo (Seen hone par bhi delete nahi hogi, sirf manual delete se hategi)
-    for item in room['history']:
+    # SQLite se poori permanent chat history bhejo (kabhi auto-delete nahi hoti)
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM messages WHERE room_id = ? ORDER BY ts ASC",
+            (room_id,)
+        ).fetchall()
+
+    for item in rows:
+        reply_obj = json.loads(item['reply_to']) if item['reply_to'] else None
         if item['kind'] == 'text':
             emit('receive_message', {
                 'id': item['id'],
                 'text': item['text'],
                 'sender': item['sender'],
-                'senderSid': item['senderSid'],
+                'senderSid': item['sender_sid'],
                 'fromHistory': True,
-                'oneTime': False,
-                'edited': item.get('edited', False),
-                'replyTo': item.get('replyTo'),
-                'seen': item.get('seen', False),
-                'timeStr': item.get('timeStr', '')
+                'edited': bool(item['edited']),
+                'replyTo': reply_obj,
+                'seen': bool(item['seen']),
+                'timeStr': item['time_str'] or '',
+                'ts': item['ts']
             })
         elif item['kind'] == 'sticker':
             emit('receive_sticker', {
                 'id': item['id'],
-                'stickerId': item['stickerId'],
+                'stickerId': item['sticker_id'],
                 'sender': item['sender'],
-                'senderSid': item['senderSid'],
+                'senderSid': item['sender_sid'],
                 'fromHistory': True,
-                'replyTo': item.get('replyTo'),
-                'seen': item.get('seen', False),
-                'timeStr': item.get('timeStr', '')
+                'replyTo': reply_obj,
+                'seen': bool(item['seen']),
+                'timeStr': item['time_str'] or '',
+                'ts': item['ts']
             })
         elif item['kind'] == 'file':
             emit('receive_file', {
                 'id': item['id'],
-                'fileData': item['fileData'],
-                'fileName': item['fileName'],
-                'fileType': item['fileType'],
-                'fileSize': item['fileSize'],
+                'fileData': item['file_data'],
+                'fileName': item['file_name'],
+                'fileType': item['file_type'],
+                'fileSize': item['file_size'],
                 'sender': item['sender'],
-                'senderSid': item['senderSid'],
+                'senderSid': item['sender_sid'],
                 'fromHistory': True,
-                'oneTime': False,
-                'replyTo': item.get('replyTo'),
-                'seen': item.get('seen', False),
-                'timeStr': item.get('timeStr', '')
+                'replyTo': reply_obj,
+                'seen': bool(item['seen']),
+                'timeStr': item['time_str'] or '',
+                'ts': item['ts']
             })
 
 
@@ -180,46 +242,30 @@ def handle_join(data):
 def handle_message(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
 
     text = str(data.get('text', '')).strip()
-    one_time = bool(data.get('oneTime', False))
     reply_to = sanitize_reply(data.get('replyTo'))
     if not text:
         return
 
-    room = rooms[room_id]
-    sender_name = room['users'].get(sid, 'Partner')
+    sender_name = active_users[room_id].get(sid, 'Partner')
     sender_key = sender_name.lower()
-    msg_id = uuid.uuid4().hex[:10]
+    msg_id = uuid.uuid4().hex[:12]
     t_str = now_hhmm()
+    now_ts = time.time()
 
-    if one_time and len(room['users']) < 2:
-        emit('system_note', {'msg': 'Partner offline hai! 1x Secret Peek sirf live hone par bhej sakte ho.'})
-        return
-
-    if not one_time:
-        text_items = [x for x in room['history'] if x['kind'] in ('text', 'sticker')]
-        if len(text_items) >= MAX_HISTORY_TEXTS:
-            for idx, x in enumerate(room['history']):
-                if x['kind'] in ('text', 'sticker'):
-                    room['history'].pop(idx)
-                    break
-
-        room['history'].append({
-            'id': msg_id,
-            'kind': 'text',
-            'text': text,
-            'sender': sender_name,
-            'sender_key': sender_key,
-            'senderSid': sid,
-            'edited': False,
-            'replyTo': reply_to,
-            'seen': False,
-            'timeStr': t_str,
-            'ts': time.time()
-        })
+    with get_db() as conn:
+        conn.execute("""
+            INSERT INTO messages
+            (id, room_id, kind, text, sender, sender_key, sender_sid, edited, reply_to, seen, time_str, ts)
+            VALUES (?, ?, 'text', ?, ?, ?, ?, 0, ?, 0, ?, ?)
+        """, (
+            msg_id, room_id, text, sender_name, sender_key, sid,
+            json.dumps(reply_to) if reply_to else None, t_str, now_ts
+        ))
+        conn.commit()
 
     emit('receive_message', {
         'id': msg_id,
@@ -227,11 +273,11 @@ def handle_message(data):
         'sender': sender_name,
         'senderSid': sid,
         'fromHistory': False,
-        'oneTime': one_time,
         'edited': False,
         'replyTo': reply_to,
         'seen': False,
-        'timeStr': t_str
+        'timeStr': t_str,
+        'ts': now_ts
     }, to=room_id)
 
 
@@ -239,7 +285,7 @@ def handle_message(data):
 def handle_sticker(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
 
     sticker_id = str(data.get('stickerId', '')).strip()
@@ -247,24 +293,22 @@ def handle_sticker(data):
     if not sticker_id:
         return
 
-    room = rooms[room_id]
-    sender_name = room['users'].get(sid, 'Partner')
+    sender_name = active_users[room_id].get(sid, 'Partner')
     sender_key = sender_name.lower()
-    msg_id = uuid.uuid4().hex[:10]
+    msg_id = uuid.uuid4().hex[:12]
     t_str = now_hhmm()
+    now_ts = time.time()
 
-    room['history'].append({
-        'id': msg_id,
-        'kind': 'sticker',
-        'stickerId': sticker_id,
-        'sender': sender_name,
-        'sender_key': sender_key,
-        'senderSid': sid,
-        'replyTo': reply_to,
-        'seen': False,
-        'timeStr': t_str,
-        'ts': time.time()
-    })
+    with get_db() as conn:
+        conn.execute("""
+            INSERT INTO messages
+            (id, room_id, kind, sticker_id, sender, sender_key, sender_sid, edited, reply_to, seen, time_str, ts)
+            VALUES (?, ?, 'sticker', ?, ?, ?, ?, 0, ?, 0, ?, ?)
+        """, (
+            msg_id, room_id, sticker_id, sender_name, sender_key, sid,
+            json.dumps(reply_to) if reply_to else None, t_str, now_ts
+        ))
+        conn.commit()
 
     emit('receive_sticker', {
         'id': msg_id,
@@ -274,7 +318,58 @@ def handle_sticker(data):
         'fromHistory': False,
         'replyTo': reply_to,
         'seen': False,
-        'timeStr': t_str
+        'timeStr': t_str,
+        'ts': now_ts
+    }, to=room_id)
+
+
+@socketio.on('send_file')
+def handle_send_file(data):
+    sid = request.sid
+    room_id = sid_to_room.get(sid)
+    if not room_id or room_id not in active_users:
+        return
+
+    file_data = data.get('fileData')
+    file_name = str(data.get('fileName', 'file')).strip() or 'file'
+    file_type = str(data.get('fileType', 'application/octet-stream')).strip()
+    file_size = int(data.get('fileSize', 0))
+    reply_to = sanitize_reply(data.get('replyTo'))
+
+    if not file_data:
+        return
+
+    sender_name = active_users[room_id].get(sid, 'Partner')
+    sender_key = sender_name.lower()
+    file_id = uuid.uuid4().hex[:12]
+    t_str = now_hhmm()
+    now_ts = time.time()
+
+    with get_db() as conn:
+        conn.execute("""
+            INSERT INTO messages
+            (id, room_id, kind, file_data, file_name, file_type, file_size, sender, sender_key, sender_sid, edited, reply_to, seen, time_str, ts)
+            VALUES (?, ?, 'file', ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?, ?)
+        """, (
+            file_id, room_id, file_data, file_name, file_type, file_size,
+            sender_name, sender_key, sid,
+            json.dumps(reply_to) if reply_to else None, t_str, now_ts
+        ))
+        conn.commit()
+
+    emit('receive_file', {
+        'id': file_id,
+        'fileData': file_data,
+        'fileName': file_name,
+        'fileType': file_type,
+        'fileSize': file_size,
+        'sender': sender_name,
+        'senderSid': sid,
+        'fromHistory': False,
+        'replyTo': reply_to,
+        'seen': False,
+        'timeStr': t_str,
+        'ts': now_ts
     }, to=room_id)
 
 
@@ -282,22 +377,26 @@ def handle_sticker(data):
 def handle_mark_seen(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
 
-    msg_ids = set(data.get('msgIds', []))
+    msg_ids = [str(x) for x in data.get('msgIds', []) if x]
     if not msg_ids:
         return
 
-    room = rooms[room_id]
-    viewer_name = room['users'].get(sid, '')
+    viewer_name = active_users[room_id].get(sid, '')
     viewer_key = viewer_name.lower()
 
     actually_seen = []
-    for item in room['history']:
-        if item['id'] in msg_ids and item['sender_key'] != viewer_key and not item.get('seen'):
-            item['seen'] = True
-            actually_seen.append(item['id'])
+    with get_db() as conn:
+        for mid in msg_ids:
+            cur = conn.execute(
+                "UPDATE messages SET seen = 1 WHERE room_id = ? AND id = ? AND sender_key != ? AND seen = 0",
+                (room_id, mid, viewer_key)
+            )
+            if cur.rowcount > 0:
+                actually_seen.append(mid)
+        conn.commit()
 
     if actually_seen:
         emit('messages_seen', {
@@ -310,7 +409,7 @@ def handle_mark_seen(data):
 def handle_edit_message(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
 
     msg_id = str(data.get('msgId', '')).strip()
@@ -318,12 +417,14 @@ def handle_edit_message(data):
     if not msg_id or not new_text:
         return
 
-    editor_key = rooms[room_id]['users'].get(sid, '').lower()
+    editor_key = active_users[room_id].get(sid, '').lower()
 
-    for item in rooms[room_id]['history']:
-        if item['id'] == msg_id and item['kind'] == 'text' and item['sender_key'] == editor_key:
-            item['text'] = new_text
-            item['edited'] = True
+    with get_db() as conn:
+        conn.execute(
+            "UPDATE messages SET text = ?, edited = 1 WHERE room_id = ? AND id = ? AND kind = 'text' AND sender_key = ?",
+            (new_text, room_id, msg_id, editor_key)
+        )
+        conn.commit()
 
     emit('message_edited', {
         'msgId': msg_id,
@@ -336,22 +437,21 @@ def handle_edit_message(data):
 def handle_delete_message(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
 
     msg_id = str(data.get('msgId', '')).strip()
     if not msg_id:
         return
 
-    # Manual delete: dono screens aur RAM history se remove hoga
-    rooms[room_id]['history'] = [
-        item for item in rooms[room_id]['history']
-        if item['id'] != msg_id
-    ]
+    # Sirf manual delete par database aur dono phones se delete hoga
+    with get_db() as conn:
+        conn.execute("DELETE FROM messages WHERE room_id = ? AND id = ?", (room_id, msg_id))
+        conn.commit()
 
     emit('message_deleted', {
         'msgId': msg_id,
-        'deletedBy': rooms[room_id]['users'].get(sid, 'Partner')
+        'deletedBy': active_users[room_id].get(sid, 'Partner')
     }, to=room_id)
 
 
@@ -359,90 +459,21 @@ def handle_delete_message(data):
 def handle_clear_all():
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
-    rooms[room_id]['history'].clear()
+
+    with get_db() as conn:
+        conn.execute("DELETE FROM messages WHERE room_id = ?", (room_id,))
+        conn.commit()
+
     emit('chat_cleared', {}, to=room_id)
-
-
-@socketio.on('send_file')
-def handle_send_file(data):
-    sid = request.sid
-    room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
-        return
-
-    file_data = data.get('fileData')
-    file_name = str(data.get('fileName', 'file')).strip() or 'file'
-    file_type = str(data.get('fileType', 'application/octet-stream')).strip()
-    file_size = int(data.get('fileSize', 0))
-    one_time = bool(data.get('oneTime', False))
-    reply_to = sanitize_reply(data.get('replyTo'))
-
-    if not file_data:
-        return
-
-    room = rooms[room_id]
-    sender_name = room['users'].get(sid, 'Partner')
-    sender_key = sender_name.lower()
-    partner_online = len(room['users']) >= 2
-
-    if one_time and not partner_online:
-        emit('system_note', {'msg': 'Partner offline hai! 1x Secret Media sirf live hone par bhej sakte ho.'})
-        return
-
-    if not partner_online and file_size > MAX_STORED_FILE_BYTES:
-        emit('system_note', {'msg': 'Partner offline hai! 12 MB se badi file sirf live hone par bhej sakte ho.'})
-        return
-
-    file_id = uuid.uuid4().hex[:10]
-    t_str = now_hhmm()
-
-    if not one_time and file_size <= MAX_STORED_FILE_BYTES:
-        file_items = [x for x in room['history'] if x['kind'] == 'file']
-        if len(file_items) >= MAX_HISTORY_FILES:
-            for idx, x in enumerate(room['history']):
-                if x['kind'] == 'file':
-                    room['history'].pop(idx)
-                    break
-
-        room['history'].append({
-            'id': file_id,
-            'kind': 'file',
-            'fileData': file_data,
-            'fileName': file_name,
-            'fileType': file_type,
-            'fileSize': file_size,
-            'sender': sender_name,
-            'sender_key': sender_key,
-            'senderSid': sid,
-            'replyTo': reply_to,
-            'seen': False,
-            'timeStr': t_str,
-            'ts': time.time()
-        })
-
-    emit('receive_file', {
-        'id': file_id,
-        'fileData': file_data,
-        'fileName': file_name,
-        'fileType': file_type,
-        'fileSize': file_size,
-        'sender': sender_name,
-        'senderSid': sid,
-        'fromHistory': False,
-        'oneTime': one_time,
-        'replyTo': reply_to,
-        'seen': False,
-        'timeStr': t_str
-    }, to=room_id)
 
 
 @socketio.on('typing')
 def handle_typing(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if room_id and room_id in rooms:
+    if room_id and room_id in active_users:
         emit('partner_typing', {'isTyping': bool(data.get('isTyping'))}, to=room_id, include_self=False)
 
 
@@ -450,13 +481,13 @@ def handle_typing(data):
 def handle_knock():
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if not room_id or room_id not in rooms:
+    if not room_id or room_id not in active_users:
         return
 
-    room = rooms[room_id]
-    sender_name = room['users'].get(sid, 'Partner')
+    users = active_users[room_id]
+    sender_name = users.get(sid, 'Partner')
 
-    if len(room['users']) >= 2:
+    if len(users) >= 2:
         emit('knock_received', {
             'sender': sender_name,
             'msg': 'Study Reminder: Physics notes update check kar lo!'
@@ -466,7 +497,7 @@ def handle_knock():
             'msg': 'Partner ke phone par disguised notification pahunch gaya!'
         })
     else:
-        room['pending_knock'] = {
+        pending_knocks[room_id] = {
             'sender': sender_name,
             'sender_key': sender_name.lower(),
             'ts': time.time()
@@ -483,8 +514,8 @@ def handle_knock():
 def handle_call_request(data):
     sid = request.sid
     room_id = sid_to_room.get(sid)
-    if room_id and room_id in rooms:
-        caller_name = rooms[room_id]['users'].get(sid, 'Partner')
+    if room_id and room_id in active_users:
+        caller_name = active_users[room_id].get(sid, 'Partner')
         emit('incoming_call', {
             'callType': data.get('callType', 'video'),
             'callerName': caller_name
@@ -544,19 +575,14 @@ def handle_ice(data):
 def handle_disconnect():
     sid = request.sid
     room_id = sid_to_room.pop(sid, None)
-    if room_id and room_id in rooms:
+    if room_id and room_id in active_users:
         leave_room(room_id)
-        rooms[room_id]['users'].pop(sid, None)
+        active_users[room_id].pop(sid, None)
         emit('call_ended', {}, to=room_id)
         emit('partner_typing', {'isTyping': False}, to=room_id)
         broadcast_room_status(room_id)
-
-        if (
-            len(rooms[room_id]['users']) == 0
-            and len(rooms[room_id]['history']) == 0
-            and rooms[room_id]['pending_knock'] is None
-        ):
-            rooms.pop(room_id, None)
+        if len(active_users[room_id]) == 0:
+            active_users.pop(room_id, None)
 
 
 if __name__ == '__main__':
