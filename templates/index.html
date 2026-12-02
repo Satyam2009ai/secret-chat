@@ -239,7 +239,6 @@
       flex-shrink: 0;
     }
 
-    /* Animated Permission Granted Pill */
     .perm-granted-anim {
       width: 100%;
       padding: 10px 14px;
@@ -662,9 +661,6 @@
       margin-top: 2px;
     }
 
-    .view-once-card { display: flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 600; padding: 2px 0; }
-    .view-once-card.opened { opacity: 0.55; cursor: default; font-style: italic; font-weight: 400; }
-
     /* Context Strip above Input */
     .composer-banner {
       padding: 8px 14px;
@@ -807,8 +803,6 @@
     .btn-attach { background: rgba(255, 78, 205, 0.22); color: #ff9be4; }
     .btn-rec-vid { background: rgba(255, 59, 92, 0.25); color: #ff7a90; }
 
-    .send-wrap { position: relative; flex-shrink: 0; }
-
     .send-circle-btn {
       width: 42px;
       height: 42px;
@@ -822,75 +816,10 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 6px 18px rgba(0, 229, 255, 0.35);
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: manipulation;
+      flex-shrink: 0;
     }
 
     .send-circle-btn:active { transform: scale(0.9); }
-
-    .send-circle-btn.onetime-active {
-      background: linear-gradient(135deg, #ff4ecd, #ff9a3c);
-      color: #16091f;
-      box-shadow: 0 0 20px rgba(255, 78, 205, 0.55);
-    }
-
-    .send-badge {
-      position: absolute;
-      top: -4px;
-      right: -3px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #ff3b5c;
-      color: #fff;
-      font-size: 0.65rem;
-      font-weight: 800;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid #101226;
-      pointer-events: none;
-    }
-
-    .send-badge.show { display: flex; }
-
-    .send-popup {
-      position: absolute;
-      bottom: 54px;
-      right: 0;
-      width: 225px;
-      background: rgba(18, 20, 44, 0.97);
-      border: 1px solid rgba(255, 78, 205, 0.45);
-      border-radius: 18px;
-      padding: 8px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      z-index: 40;
-    }
-
-    .send-popup.open { display: flex; }
-
-    .popup-option {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: none;
-      background: rgba(255, 255, 255, 0.07);
-      color: #fff;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      text-align: left;
-    }
-
-    .popup-option.fire { background: linear-gradient(135deg, rgba(255, 78, 205, 0.35), rgba(255, 154, 60, 0.35)); color: #ffd4f4; }
-    .popup-option.normal { background: rgba(0, 229, 255, 0.16); color: #9ff6ff; }
 
     /* ================= MESSAGE LONG-PRESS ACTION SHEET ================= */
     .action-backdrop {
@@ -950,7 +879,7 @@
     .sheet-btn.edit { background: rgba(255, 214, 0, 0.22); color: #ffe680; }
     .sheet-btn.del { background: rgba(255, 59, 92, 0.26); color: #ff8599; }
 
-    /* ================= FIXED VIEWER MODAL (ALWAYS VISIBLE BACK BAR) ================= */
+    /* ================= PHOTO PREVIEW MODAL (TOP BACK BAR + BACK BUTTON SAFE) ================= */
     .modal-overlay {
       position: absolute;
       inset: 0;
@@ -1045,21 +974,6 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-
-    .modal-text-card {
-      max-width: 92%;
-      padding: 22px 24px;
-      border-radius: 22px;
-      background: linear-gradient(135deg, rgba(127, 0, 255, 0.45), rgba(225, 0, 255, 0.35));
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      font-size: 1.15rem;
-      text-align: center;
-      line-height: 1.5;
-      word-break: break-word;
-    }
-
-    .timer-bar-wrap { width: 85%; height: 6px; background: rgba(255, 255, 255, 0.15); border-radius: 999px; overflow: hidden; }
-    .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff4ecd, #00e5ff); transition: width 5s linear; }
 
     .modal-close-btn {
       padding: 10px 22px;
@@ -1170,7 +1084,6 @@
 
     .rec-action-btn.retake { background: rgba(255, 255, 255, 0.14); color: #fff; }
     .rec-action-btn.send-norm { background: linear-gradient(135deg, #00f59b, #00e5ff); color: #061422; }
-    .rec-action-btn.send-1x { background: linear-gradient(135deg, #ff4ecd, #ff9a3c); color: #16091f; }
 
     /* ================= CALL OVERLAY + BEAUTY FILTERS ================= */
     #call-overlay {
@@ -1384,15 +1297,13 @@
     <div id="login-screen" class="screen hidden">
       <div class="vault-badge"><i class="fa-solid fa-user-secret"></i></div>
       <div class="login-title">Secret Live Room</div>
-      <div class="login-sub">Camera & Mic Allow hone ke baad hi Room Enter hoga</div>
+      <div class="login-sub">WhatsApp-style Permanent Chat • Jab tak Delete na karo, SMS safe rahenge</div>
 
-      <!-- Permission Box (Auto-removes once Camera & Mic access is granted) -->
       <div id="perm-card" class="perm-card">
         <span id="perm-status-text"><i class="fa-solid fa-camera"></i> Camera + Mic Permission Pending</span>
         <button type="button" class="perm-mini-btn" onclick="requestPreLoginPermissions()">Allow Now</button>
       </div>
 
-      <!-- Animated Confirmation Pill (Appears automatically when access is granted) -->
       <div id="perm-granted-anim" class="perm-granted-anim hidden">
         <i class="fa-solid fa-circle-check"></i>
         <span>Camera & Mic Access Mil Gaya!</span>
@@ -1407,7 +1318,7 @@
       <div class="back-calc-link" onclick="showScreen('calc-screen')"><i class="fa-solid fa-arrow-left"></i> Wapas Calculator pe jao</div>
     </div>
 
-    <!-- ================= 3. WHATSAPP-STYLE CHAT SCREEN ================= -->
+    <!-- ================= 3. WHATSAPP-STYLE PERMANENT CHAT SCREEN ================= -->
     <div id="chat-screen" class="screen hidden">
       <div class="chat-header">
         <div class="partner-info">
@@ -1513,23 +1424,9 @@
         </button>
         <input id="msg-input" class="msg-input" type="text" placeholder="Message likho..." autocomplete="off" />
 
-        <div class="send-wrap">
-          <div id="send-popup" class="send-popup">
-            <button type="button" class="popup-option normal" onclick="chooseNormalSend()">
-              <i class="fa-solid fa-paper-plane"></i>
-              <span>Normal Send (Manual Delete)</span>
-            </button>
-            <button type="button" class="popup-option fire" onclick="chooseOneTimeSend()">
-              <i class="fa-solid fa-fire"></i>
-              <span>Secret 1x Peek (Optional)</span>
-            </button>
-          </div>
-
-          <button type="button" id="send-btn" class="send-circle-btn" oncontextmenu="return false;" title="Tap: Send | Hold: 1x Option">
-            <i id="send-btn-icon" class="fa-solid fa-paper-plane"></i>
-          </button>
-          <span id="onetime-badge" class="send-badge">1</span>
-        </div>
+        <button type="button" id="send-btn" class="send-circle-btn" onclick="handlePrimarySend()" title="Send Message">
+          <i id="send-btn-icon" class="fa-solid fa-paper-plane"></i>
+        </button>
       </div>
     </div>
 
@@ -1541,12 +1438,12 @@
           <button type="button" id="act-reply" class="sheet-btn reply" onclick="actionReply()"><i class="fa-solid fa-reply"></i> Reply</button>
           <button type="button" id="act-copy" class="sheet-btn copy" onclick="actionCopy()"><i class="fa-solid fa-copy"></i> Copy</button>
           <button type="button" id="act-edit" class="sheet-btn edit" onclick="actionEdit()"><i class="fa-solid fa-pen"></i> Edit</button>
-          <button type="button" id="act-delete" class="sheet-btn del" onclick="actionDelete()"><i class="fa-solid fa-trash"></i> Delete</button>
+          <button type="button" id="act-delete" class="sheet-btn del" onclick="actionDelete()"><i class="fa-solid fa-trash"></i> Delete (Both)</button>
         </div>
       </div>
     </div>
 
-    <!-- ================= FIXED VIEWER MODAL (ALWAYS VISIBLE BACK BAR) ================= -->
+    <!-- ================= PHOTO PREVIEW MODAL (TOP BACK BAR + BACK BUTTON SAFE) ================= -->
     <div id="viewer-modal" class="modal-overlay hidden">
       <div class="viewer-topbar">
         <button type="button" class="viewer-back-btn" onclick="closeViewerModal()">
@@ -1558,13 +1455,12 @@
       <div id="modal-media-container" class="viewer-body" onclick="handleViewerBackdropClick(event)"></div>
 
       <div class="viewer-footer">
-        <div id="timer-bar-wrap" class="timer-bar-wrap hidden"><div id="timer-bar" class="timer-bar-fill"></div></div>
         <div id="modal-caption" style="font-size:0.82rem; color:#ff9be4; text-align:center;"></div>
         <div class="viewer-footer-btns">
           <button type="button" id="modal-save-btn" class="save-file-btn hidden" style="padding:10px 18px; font-size:0.86rem;">
             <i class="fa-solid fa-download"></i> Save
           </button>
-          <button type="button" id="modal-close-btn" class="modal-close-btn" onclick="closeViewerModal()">Close</button>
+          <button type="button" id="modal-close-btn" class="modal-close-btn" onclick="closeViewerModal()">Back to Chat</button>
         </div>
       </div>
     </div>
@@ -1597,11 +1493,8 @@
         <button type="button" id="rec-retake-btn" class="rec-action-btn retake hidden" onclick="retakeVideo()">
           <i class="fa-solid fa-rotate-left"></i> Retake
         </button>
-        <button type="button" id="rec-send-normal-btn" class="rec-action-btn send-norm hidden" onclick="sendRecordedVideo(false)">
+        <button type="button" id="rec-send-normal-btn" class="rec-action-btn send-norm hidden" onclick="sendRecordedVideo()">
           <i class="fa-solid fa-paper-plane"></i> Send Video
-        </button>
-        <button type="button" id="rec-send-1x-btn" class="rec-action-btn send-1x hidden" onclick="sendRecordedVideo(true)">
-          <i class="fa-solid fa-fire"></i> Send 1x
         </button>
       </div>
     </div>
@@ -1726,22 +1619,21 @@
     let mySid = null;
     let myName = "Me";
     let currentRoom = null;
+    let lastJoinCreds = null;
     let partnerOnline = false;
     let partnerName = "Partner";
     let isBlurred = false;
     let typingTimeout = null;
     let mediaPermGranted = false;
 
-    // Chat States
+    // Permanent Chat States (No auto-delete ever)
     const unseenIncomingIds = new Set();
+    const renderedMsgIds = new Set();
     const messageStore = new Map();
     let activeReply = null;
     let editingMsgId = null;
     let pendingFile = null;
-    let oneTimeSticky = false;
     let selectedActionMsgId = null;
-    let modalAutoCloseTimer = null;
-    let currentViewerOneTime = false;
 
     // Video Recorder States
     let recStream = null;
@@ -1777,6 +1669,104 @@
       ]
     };
 
+    // ================= PHONE INDEXEDDB PERMANENT BACKUP =================
+    const VaultLocalDB = (() => {
+      let dbPromise = null;
+      function open() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = indexedDB.open('QuickCalcVaultDB', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('msgs')) {
+              const store = db.createObjectStore('msgs', { keyPath: 'id' });
+              store.createIndex('room', 'room', { unique: false });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+        return dbPromise;
+      }
+
+      return {
+        async save(room, payload) {
+          const db = await open();
+          if (!db || !room || !payload?.id) return;
+          try {
+            const tx = db.transaction('msgs', 'readwrite');
+            tx.objectStore('msgs').put({ ...payload, room, savedTs: payload.ts || Date.now() });
+          } catch {}
+        },
+        async getAll(room) {
+          const db = await open();
+          if (!db || !room) return [];
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction('msgs', 'readonly');
+              const idx = tx.objectStore('msgs').index('room');
+              const req = idx.getAll(room);
+              req.onsuccess = () => {
+                const list = (req.result || []).sort((a, b) => (a.savedTs || 0) - (b.savedTs || 0));
+                resolve(list);
+              };
+              req.onerror = () => resolve([]);
+            } catch { resolve([]); }
+          });
+        },
+        async updateText(id, newText) {
+          const db = await open();
+          if (!db || !id) return;
+          try {
+            const tx = db.transaction('msgs', 'readwrite');
+            const store = tx.objectStore('msgs');
+            const req = store.get(id);
+            req.onsuccess = () => {
+              if (req.result) {
+                req.result.text = newText;
+                req.result.edited = true;
+                store.put(req.result);
+              }
+            };
+          } catch {}
+        },
+        async remove(id) {
+          const db = await open();
+          if (!db || !id) return;
+          try {
+            const tx = db.transaction('msgs', 'readwrite');
+            tx.objectStore('msgs').delete(id);
+          } catch {}
+        },
+        async clearRoom(room) {
+          const db = await open();
+          if (!db || !room) return;
+          try {
+            const tx = db.transaction('msgs', 'readwrite');
+            const store = tx.objectStore('msgs');
+            const idx = store.index('room');
+            const req = idx.getAllKeys(room);
+            req.onsuccess = () => {
+              (req.result || []).forEach(k => store.delete(k));
+            };
+          } catch {}
+        }
+      };
+    })();
+
+    // ================= SILENT AUTO-RECONNECT ON MOBILE NETWORK SWITCH =================
+    socket.on('connect', () => {
+      if (currentRoom && lastJoinCreds) {
+        socket.emit('join_vault', {
+          name: lastJoinCreds.name,
+          room: lastJoinCreds.room,
+          pin: lastJoinCreds.pin,
+          isReconnect: true
+        });
+      }
+    });
+
     // ================= PHONE HARDWARE BACK BUTTON HANDLER =================
     function pushUiHistory(tag) {
       try { history.pushState({ ui: tag, ts: Date.now() }, ''); } catch {}
@@ -1784,11 +1774,11 @@
 
     window.addEventListener('popstate', () => {
       if (!document.getElementById('viewer-modal').classList.contains('hidden')) {
-        closeViewerModal(true);
+        closeViewerModal();
         return;
       }
       if (!document.getElementById('recorder-modal').classList.contains('hidden')) {
-        closeVideoRecorder(true);
+        closeVideoRecorder();
         return;
       }
       if (!document.getElementById('action-backdrop').classList.contains('hidden')) {
@@ -2135,20 +2125,21 @@
         requestNotifPermission();
       }
 
-      socket.emit('join_vault', { name, room, pin });
+      lastJoinCreds = { name, room, pin };
+      socket.emit('join_vault', { name, room, pin, isReconnect: false });
     }
 
-    // Calculator par wapas jaane par bhi chat safe rehti hai — sirf manual delete se hategi
     function leaveToCalcKeepChat() {
       endCall(true);
-      closeVideoRecorder(true);
-      closeViewerModal(true);
+      closeVideoRecorder();
+      closeViewerModal();
       socket.emit('leave_vault');
       cancelReply();
       cancelEdit();
       clearPendingFile();
       closeEmojiTray();
       currentRoom = null;
+      lastJoinCreds = null;
       partnerOnline = false;
       showScreen('calc-screen');
     }
@@ -2159,10 +2150,13 @@
       }
     }
 
-    socket.on('chat_cleared', () => {
+    socket.on('chat_cleared', async () => {
+      const roomToClear = currentRoom;
       document.getElementById('messages-area').innerHTML = "";
       unseenIncomingIds.clear();
+      renderedMsgIds.clear();
       messageStore.clear();
+      if (roomToClear) await VaultLocalDB.clearRoom(roomToClear);
       addSystemNote("Chat manually clear kar di gayi hai.");
     });
 
@@ -2170,15 +2164,28 @@
       document.getElementById('login-error').textContent = data.msg;
     });
 
-    socket.on('join_success', (data) => {
+    socket.on('join_success', async (data) => {
       mySid = data.mySid;
       myName = data.myName;
       currentRoom = data.room;
       document.getElementById('room-label').textContent = "Room: " + data.room;
-      document.getElementById('messages-area').innerHTML = "";
-      unseenIncomingIds.clear();
-      messageStore.clear();
-      addSystemNote("Messages safe rahenge jab tak manually Delete na karo • Hold Msg = Delete/Edit");
+
+      if (!data.isReconnect) {
+        document.getElementById('messages-area').innerHTML = "";
+        unseenIncomingIds.clear();
+        renderedMsgIds.clear();
+        messageStore.clear();
+        addSystemNote("WhatsApp Mode ON • Jab tak manually Delete na karo, SMS safe rahenge");
+
+        // Phone ke local IndexedDB backup se purani chat load karo
+        const cached = await VaultLocalDB.getAll(data.room);
+        for (const item of cached) {
+          if (item._type === 'text') renderIncomingOrHistoryMessage({ ...item, fromHistory: true }, false);
+          else if (item._type === 'sticker') renderIncomingOrHistorySticker({ ...item, fromHistory: true }, false);
+          else if (item._type === 'file') renderIncomingOrHistoryFile({ ...item, fromHistory: true }, false);
+        }
+      }
+
       showScreen('chat-screen');
       pushUiHistory('chat-guard');
     });
@@ -2350,7 +2357,7 @@
           }
           if (curX >= 42) {
             const info = messageStore.get(msgId);
-            if (info && !info.oneTime) {
+            if (info) {
               if (navigator.vibrate) navigator.vibrate(30);
               startReply(info);
             }
@@ -2383,9 +2390,9 @@
       if (navigator.vibrate) navigator.vibrate(40);
 
       document.getElementById('action-preview').textContent = `${info.sender}: ${info.text}`;
-      document.getElementById('act-reply').classList.toggle('hidden', !!info.oneTime);
-      document.getElementById('act-copy').classList.toggle('hidden', info.kind !== 'text' || !!info.oneTime);
-      document.getElementById('act-edit').classList.toggle('hidden', !(info.isMe && info.kind === 'text' && !info.oneTime));
+      document.getElementById('act-reply').classList.remove('hidden');
+      document.getElementById('act-copy').classList.toggle('hidden', info.kind !== 'text');
+      document.getElementById('act-edit').classList.toggle('hidden', !(info.isMe && info.kind === 'text'));
       document.getElementById('act-delete').innerHTML = '<i class="fa-solid fa-trash"></i> Delete (Both)';
 
       document.getElementById('action-backdrop').classList.remove('hidden');
@@ -2400,7 +2407,7 @@
     function actionReply() {
       const info = messageStore.get(selectedActionMsgId);
       closeActionSheet();
-      if (info && !info.oneTime) startReply(info);
+      if (info) startReply(info);
     }
 
     async function actionCopy() {
@@ -2424,7 +2431,7 @@
     function actionEdit() {
       const info = messageStore.get(selectedActionMsgId);
       closeActionSheet();
-      if (info && info.isMe && info.kind === 'text' && !info.oneTime) {
+      if (info && info.isMe && info.kind === 'text') {
         startEditMessage(info.id, info.text);
       }
     }
@@ -2446,6 +2453,8 @@
         setTimeout(() => row.remove(), 250);
       }
       messageStore.delete(msgId);
+      renderedMsgIds.delete(msgId);
+      VaultLocalDB.remove(msgId);
     }
 
     socket.on('message_deleted', (data) => removeMessageFromDOM(data.msgId));
@@ -2487,83 +2496,10 @@
       return box;
     }
 
-    // ================= 7. SEND BUTTON (NORMAL PERMANENT BY DEFAULT) =================
-    const sendBtn = document.getElementById('send-btn');
-    const sendPopup = document.getElementById('send-popup');
-    let pressTimer = null;
-    let longPressTriggered = false;
-
+    // ================= 7. SEND MESSAGE / FILE =================
     function updateSendBtnVisual() {
       const icon = document.getElementById('send-btn-icon');
-      const badge = document.getElementById('onetime-badge');
-      if (editingMsgId) {
-        sendBtn.classList.remove('onetime-active');
-        badge.classList.remove('show');
-        icon.className = 'fa-solid fa-check';
-      } else if (oneTimeSticky) {
-        sendBtn.classList.add('onetime-active');
-        badge.classList.add('show');
-        icon.className = 'fa-solid fa-fire';
-      } else {
-        sendBtn.classList.remove('onetime-active');
-        badge.classList.remove('show');
-        icon.className = 'fa-solid fa-paper-plane';
-      }
-    }
-
-    function openSendPopup() {
-      if (editingMsgId) return;
-      sendPopup.classList.add('open');
-      if (navigator.vibrate) navigator.vibrate(40);
-    }
-
-    function closeSendPopup() { sendPopup.classList.remove('open'); }
-
-    sendBtn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      longPressTriggered = false;
-      pressTimer = setTimeout(() => {
-        longPressTriggered = true;
-        openSendPopup();
-      }, 420);
-    });
-
-    sendBtn.addEventListener('pointerup', (e) => {
-      e.preventDefault();
-      clearTimeout(pressTimer);
-      if (!longPressTriggered) {
-        if (sendPopup.classList.contains('open')) closeSendPopup();
-        else handlePrimarySend();
-      }
-    });
-
-    sendBtn.addEventListener('pointerleave', () => clearTimeout(pressTimer));
-    sendBtn.addEventListener('pointercancel', () => clearTimeout(pressTimer));
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.send-wrap')) closeSendPopup();
-    });
-
-    function chooseOneTimeSend() {
-      closeSendPopup();
-      const hasText = msgInput.value.trim().length > 0;
-      if (pendingFile || hasText) {
-        executeSend(true);
-        oneTimeSticky = false;
-      } else {
-        oneTimeSticky = true;
-        showToast("Secret 1x Peek mode ON!");
-      }
-      updateSendBtnVisual();
-    }
-
-    function chooseNormalSend() {
-      closeSendPopup();
-      oneTimeSticky = false;
-      updateSendBtnVisual();
-      const hasText = msgInput.value.trim().length > 0;
-      if (pendingFile || hasText) executeSend(false);
-      else showToast("Normal mode ON (Manual Delete).");
+      icon.className = editingMsgId ? 'fa-solid fa-check' : 'fa-solid fa-paper-plane';
     }
 
     function handlePrimarySend() {
@@ -2571,14 +2507,7 @@
         submitEdit();
         return;
       }
-      executeSend(oneTimeSticky);
-      if (oneTimeSticky) {
-        oneTimeSticky = false;
-        updateSendBtnVisual();
-      }
-    }
 
-    function executeSend(isOneTime) {
       const text = msgInput.value.trim();
       const replyPayload = activeReply;
 
@@ -2588,7 +2517,6 @@
           fileName: pendingFile.fileName,
           fileType: pendingFile.fileType,
           fileSize: pendingFile.fileSize,
-          oneTime: isOneTime,
           replyTo: replyPayload
         });
         clearPendingFile();
@@ -2598,7 +2526,6 @@
       if (text) {
         socket.emit('send_message', {
           text,
-          oneTime: isOneTime,
           replyTo: replyPayload
         });
         socket.emit('typing', { isTyping: false });
@@ -2645,12 +2572,14 @@
       const stored = messageStore.get(data.msgId);
       if (stored) stored.text = data.newText;
 
+      VaultLocalDB.updateText(data.msgId, data.newText);
+
       bubble.classList.remove('highlight-flash');
       void bubble.offsetWidth;
       bubble.classList.add('highlight-flash');
     });
 
-    // ================= 9. RENDERING MESSAGES (PERSISTENT UNTIL MANUAL DELETE) =================
+    // ================= 9. RENDERING PERMANENT MESSAGES =================
     function toggleBlur() {
       const area = document.getElementById('messages-area');
       const btn = document.getElementById('blur-toggle');
@@ -2687,7 +2616,10 @@
       return { row, bubble };
     }
 
-    socket.on('receive_message', (data) => {
+    function renderIncomingOrHistoryMessage(data, saveToLocal = true) {
+      if (!data || !data.id || renderedMsgIds.has(data.id)) return;
+      renderedMsgIds.add(data.id);
+
       const area = document.getElementById('messages-area');
       const isMe = (data.senderSid === mySid) || (data.sender && data.sender.toLowerCase() === myName.toLowerCase());
       const { row, bubble } = createMessageRow(isMe, data.id);
@@ -2695,36 +2627,18 @@
       messageStore.set(data.id, {
         id: data.id,
         kind: 'text',
-        text: data.oneTime ? '🔥 Secret 1x Message' : data.text,
+        text: data.text,
         sender: data.sender,
-        isMe,
-        oneTime: !!data.oneTime
+        isMe
       });
 
       const q = buildQuotedReplyEl(data.replyTo);
       if (q) bubble.appendChild(q);
 
-      if (data.oneTime) {
-        const card = document.createElement('div');
-        card.className = 'view-once-card';
-        card.innerHTML = `<i class="fa-solid fa-fire"></i> <span>${isMe ? 'Secret 1x Message bheja' : 'Tap to View Secret Message (1x)'}</span>`;
-        if (!isMe) {
-          let secretText = data.text;
-          card.onclick = () => {
-            if (!secretText) return;
-            openOneTimeTextModal(secretText);
-            secretText = null;
-            card.classList.add('opened');
-            card.innerHTML = `<i class="fa-solid fa-check-double"></i> <span>Message viewed</span>`;
-          };
-        }
-        bubble.appendChild(card);
-      } else {
-        const textNode = document.createElement('div');
-        textNode.className = 'msg-text';
-        textNode.textContent = data.text;
-        bubble.appendChild(textNode);
-      }
+      const textNode = document.createElement('div');
+      textNode.className = 'msg-text';
+      textNode.textContent = data.text;
+      bubble.appendChild(textNode);
 
       const timeStr = data.timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const meta = document.createElement('div');
@@ -2739,7 +2653,7 @@
       timeSpan.textContent = timeStr;
       meta.appendChild(timeSpan);
 
-      if (isMe && !data.oneTime) {
+      if (isMe) {
         const tick = document.createElement('span');
         tick.className = 'seen-indicator' + (data.seen ? ' is-seen' : '');
         tick.innerHTML = data.seen
@@ -2753,9 +2667,13 @@
       area.appendChild(row);
       area.scrollTop = area.scrollHeight;
 
+      if (saveToLocal && currentRoom) {
+        VaultLocalDB.save(currentRoom, { ...data, _type: 'text', timeStr });
+      }
+
       if (!isMe) {
         if (!data.fromHistory) playTone(540, 0.1);
-        if (!data.oneTime && !data.seen) {
+        if (!data.seen) {
           unseenIncomingIds.add(data.id);
           checkAndMarkSeen();
         }
@@ -2763,9 +2681,14 @@
           showSystemNotification("Study Notes Update", "Naya important note update aaya hai.");
         }
       }
-    });
+    }
 
-    socket.on('receive_sticker', (data) => {
+    socket.on('receive_message', (data) => renderIncomingOrHistoryMessage(data, true));
+
+    function renderIncomingOrHistorySticker(data, saveToLocal = true) {
+      if (!data || !data.id || renderedMsgIds.has(data.id)) return;
+      renderedMsgIds.add(data.id);
+
       const st = STICKERS.find(x => x.id === data.stickerId) || STICKERS[0];
       const area = document.getElementById('messages-area');
       const isMe = (data.senderSid === mySid) || (data.sender && data.sender.toLowerCase() === myName.toLowerCase());
@@ -2776,8 +2699,7 @@
         kind: 'sticker',
         text: `${st.emoji} ${st.label}`,
         sender: data.sender,
-        isMe,
-        oneTime: false
+        isMe
       });
 
       const q = buildQuotedReplyEl(data.replyTo);
@@ -2807,6 +2729,10 @@
       area.appendChild(row);
       area.scrollTop = area.scrollHeight;
 
+      if (saveToLocal && currentRoom) {
+        VaultLocalDB.save(currentRoom, { ...data, _type: 'sticker', timeStr });
+      }
+
       if (!isMe) {
         if (!data.fromHistory) playTone(680, 0.11);
         if (!data.seen) {
@@ -2814,7 +2740,9 @@
           checkAndMarkSeen();
         }
       }
-    });
+    }
+
+    socket.on('receive_sticker', (data) => renderIncomingOrHistorySticker(data, true));
 
     // ================= 10. ALL FILE TYPES ATTACH, PREVIEW & SAVE =================
     function handleFileSelect(event) {
@@ -2873,7 +2801,10 @@
       document.getElementById('file-banner').classList.add('hidden');
     }
 
-    socket.on('receive_file', (data) => {
+    function renderIncomingOrHistoryFile(data, saveToLocal = true) {
+      if (!data || !data.id || renderedMsgIds.has(data.id)) return;
+      renderedMsgIds.add(data.id);
+
       const area = document.getElementById('messages-area');
       const isMe = (data.senderSid === mySid) || (data.sender && data.sender.toLowerCase() === myName.toLowerCase());
       const { row, bubble } = createMessageRow(isMe, data.id);
@@ -2882,81 +2813,59 @@
       messageStore.set(data.id, {
         id: data.id,
         kind: 'file',
-        text: data.oneTime ? '🔥 Secret 1x Media' : labelType,
+        text: labelType,
         sender: data.sender,
-        isMe,
-        oneTime: !!data.oneTime
+        isMe
       });
 
       const q = buildQuotedReplyEl(data.replyTo);
       if (q) bubble.appendChild(q);
 
-      if (data.oneTime) {
-        const card = document.createElement('div');
-        card.className = 'view-once-card';
-        const label = data.fileType.startsWith('image/') ? 'Photo' : (data.fileType.startsWith('video/') ? 'Video' : 'File');
-        card.innerHTML = `<i class="fa-solid fa-fire"></i> <span>${isMe ? `Secret 1x ${label} bheja` : `Tap to View Secret ${label} (1x)`}</span>`;
-
-        if (!isMe) {
-          let payload = data.fileData;
-          const mime = data.fileType;
-          const fname = data.fileName;
-          card.onclick = () => {
-            if (!payload) return;
-            openOneTimeFileModal(payload, mime, fname);
-            payload = null;
-            card.classList.add('opened');
-            card.innerHTML = `<i class="fa-solid fa-check-double"></i> <span>${label} viewed</span>`;
-          };
-        }
-        bubble.appendChild(card);
+      if (data.fileType.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = data.fileData;
+        img.className = 'chat-img-preview';
+        img.onclick = () => openNormalImageModal(data.fileData, data.fileName);
+        bubble.appendChild(img);
+      } else if (data.fileType.startsWith('video/')) {
+        const vid = document.createElement('video');
+        vid.src = data.fileData;
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.className = 'chat-video-preview';
+        bubble.appendChild(vid);
+      } else if (data.fileType.startsWith('audio/')) {
+        const aud = document.createElement('audio');
+        aud.src = data.fileData;
+        aud.controls = true;
+        aud.className = 'chat-audio-preview';
+        bubble.appendChild(aud);
       } else {
-        if (data.fileType.startsWith('image/')) {
-          const img = document.createElement('img');
-          img.src = data.fileData;
-          img.className = 'chat-img-preview';
-          img.onclick = () => openNormalImageModal(data.fileData, data.fileName);
-          bubble.appendChild(img);
-        } else if (data.fileType.startsWith('video/')) {
-          const vid = document.createElement('video');
-          vid.src = data.fileData;
-          vid.controls = true;
-          vid.playsInline = true;
-          vid.className = 'chat-video-preview';
-          bubble.appendChild(vid);
-        } else if (data.fileType.startsWith('audio/')) {
-          const aud = document.createElement('audio');
-          aud.src = data.fileData;
-          aud.controls = true;
-          aud.className = 'chat-audio-preview';
-          bubble.appendChild(aud);
-        } else {
-          const icon = getFileIcon(data.fileType, data.fileName);
-          const card = document.createElement('div');
-          card.className = 'file-card';
-          card.innerHTML = `
-            <div class="file-card-icon"><i class="fa-solid ${icon}"></i></div>
-            <div class="file-card-info">
-              <div class="file-card-name">${escapeHtml(data.fileName)}</div>
-              <div class="file-card-size">${formatBytes(data.fileSize)}</div>
-            </div>`;
-          bubble.appendChild(card);
-        }
-
-        const saveBtn = document.createElement('button');
-        saveBtn.type = 'button';
-        saveBtn.className = 'save-file-btn';
-        saveBtn.innerHTML = `<i class="fa-solid fa-download"></i> Save`;
-        saveBtn.onclick = () => saveFileToDevice(data.fileData, data.fileName);
-        bubble.appendChild(saveBtn);
+        const icon = getFileIcon(data.fileType, data.fileName);
+        const card = document.createElement('div');
+        card.className = 'file-card';
+        card.innerHTML = `
+          <div class="file-card-icon"><i class="fa-solid ${icon}"></i></div>
+          <div class="file-card-info">
+            <div class="file-card-name">${escapeHtml(data.fileName)}</div>
+            <div class="file-card-size">${formatBytes(data.fileSize)}</div>
+          </div>`;
+        bubble.appendChild(card);
       }
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'save-file-btn';
+      saveBtn.innerHTML = `<i class="fa-solid fa-download"></i> Save`;
+      saveBtn.onclick = () => saveFileToDevice(data.fileData, data.fileName);
+      bubble.appendChild(saveBtn);
 
       const timeStr = data.timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const meta = document.createElement('div');
       meta.className = 'msg-meta';
       meta.innerHTML = `<span>${timeStr}</span>`;
 
-      if (isMe && !data.oneTime) {
+      if (isMe) {
         const tick = document.createElement('span');
         tick.className = 'seen-indicator' + (data.seen ? ' is-seen' : '');
         tick.innerHTML = data.seen
@@ -2970,9 +2879,13 @@
       area.appendChild(row);
       area.scrollTop = area.scrollHeight;
 
+      if (saveToLocal && currentRoom) {
+        VaultLocalDB.save(currentRoom, { ...data, _type: 'file', timeStr });
+      }
+
       if (!isMe) {
         if (!data.fromHistory) playTone(620, 0.12);
-        if (!data.oneTime && !data.seen) {
+        if (!data.seen) {
           unseenIncomingIds.add(data.id);
           checkAndMarkSeen();
         }
@@ -2980,108 +2893,26 @@
           showSystemNotification("Study Notes Update", "Ek nayi study file share hui hai.");
         }
       }
-    });
+    }
 
-    // ================= 11. FIXED VIEWER MODAL (TOP BACK BAR + BACK BUTTON SAFE) =================
-    function closeViewerModal(fromPopState = false) {
-      clearTimeout(modalAutoCloseTimer);
+    socket.on('receive_file', (data) => renderIncomingOrHistoryFile(data, true));
+
+    // ================= 11. PHOTO VIEWER MODAL (TOP BACK BAR + BACK BUTTON SAFE) =================
+    function closeViewerModal() {
       const modal = document.getElementById('viewer-modal');
       if (modal.classList.contains('hidden')) return;
-
       modal.classList.add('hidden');
       document.getElementById('modal-media-container').innerHTML = "";
-      document.getElementById('timer-bar-wrap').classList.add('hidden');
       document.getElementById('modal-save-btn').classList.add('hidden');
-      currentViewerOneTime = false;
     }
 
     function handleViewerBackdropClick(e) {
-      if (e.target.id === 'modal-media-container' && !currentViewerOneTime) {
+      if (e.target.id === 'modal-media-container') {
         closeViewerModal();
       }
     }
 
-    function startModalCountdown(seconds) {
-      const wrap = document.getElementById('timer-bar-wrap');
-      const bar = document.getElementById('timer-bar');
-      wrap.classList.remove('hidden');
-      bar.style.transition = 'none';
-      bar.style.width = '100%';
-      requestAnimationFrame(() => {
-        bar.style.transition = `width ${seconds}s linear`;
-        bar.style.width = '0%';
-      });
-      modalAutoCloseTimer = setTimeout(() => closeViewerModal(), seconds * 1000 + 100);
-    }
-
-    function openOneTimeTextModal(text) {
-      currentViewerOneTime = true;
-      const container = document.getElementById('modal-media-container');
-      const card = document.createElement('div');
-      card.className = 'modal-text-card';
-      card.textContent = text;
-      container.innerHTML = "";
-      container.appendChild(card);
-
-      document.getElementById('viewer-title').textContent = "Secret Peek (1x)";
-      document.getElementById('modal-save-btn').classList.add('hidden');
-      document.getElementById('modal-caption').textContent = "5 second mein preview close ho jayega";
-      document.getElementById('modal-close-btn').textContent = "Close Now";
-      document.getElementById('viewer-modal').classList.remove('hidden');
-      pushUiHistory('viewer');
-      startModalCountdown(5);
-    }
-
-    function openOneTimeFileModal(src, mime, fileName) {
-      currentViewerOneTime = true;
-      const container = document.getElementById('modal-media-container');
-      container.innerHTML = "";
-      document.getElementById('viewer-title').textContent = "Secret Media (1x)";
-      document.getElementById('modal-save-btn').classList.add('hidden');
-      document.getElementById('modal-close-btn').textContent = "Close";
-
-      if (mime.startsWith('image/')) {
-        const img = document.createElement('img');
-        img.src = src;
-        container.appendChild(img);
-        document.getElementById('modal-caption').textContent = "5 second mein preview close ho jayega";
-        document.getElementById('viewer-modal').classList.remove('hidden');
-        pushUiHistory('viewer');
-        startModalCountdown(5);
-      } else if (mime.startsWith('video/')) {
-        const vid = document.createElement('video');
-        vid.src = src;
-        vid.controls = true;
-        vid.autoplay = true;
-        vid.playsInline = true;
-        vid.onended = () => closeViewerModal();
-        container.appendChild(vid);
-        document.getElementById('modal-caption').textContent = "Secret Video Preview";
-        document.getElementById('viewer-modal').classList.remove('hidden');
-        pushUiHistory('viewer');
-      } else if (mime.startsWith('audio/')) {
-        const aud = document.createElement('audio');
-        aud.src = src;
-        aud.controls = true;
-        aud.autoplay = true;
-        aud.onended = () => closeViewerModal();
-        container.appendChild(aud);
-        document.getElementById('modal-caption').textContent = "Secret Audio Preview";
-        document.getElementById('viewer-modal').classList.remove('hidden');
-        pushUiHistory('viewer');
-      } else {
-        const box = document.createElement('div');
-        box.className = 'modal-text-card';
-        box.innerHTML = `<i class="fa-solid ${getFileIcon(mime, fileName)}" style="font-size:2.4rem; margin-bottom:10px; display:block;"></i>${escapeHtml(fileName)}`;
-        container.appendChild(box);
-        document.getElementById('modal-caption').textContent = "Secret File Preview";
-        document.getElementById('viewer-modal').classList.remove('hidden');
-        pushUiHistory('viewer');
-      }
-    }
-
     function openNormalImageModal(src, fileName) {
-      currentViewerOneTime = false;
       const container = document.getElementById('modal-media-container');
       container.innerHTML = "";
       const img = document.createElement('img');
@@ -3164,7 +2995,6 @@
 
       document.getElementById('rec-retake-btn').classList.add('hidden');
       document.getElementById('rec-send-normal-btn').classList.add('hidden');
-      document.getElementById('rec-send-1x-btn').classList.add('hidden');
     }
 
     async function openVideoRecorder() {
@@ -3180,11 +3010,11 @@
         await startRecorderCamera();
       } catch (err) {
         showToast(explainMediaError(err));
-        closeVideoRecorder(true);
+        closeVideoRecorder();
       }
     }
 
-    function closeVideoRecorder(fromPopState = false) {
+    function closeVideoRecorder() {
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         try { mediaRecorder.stop(); } catch {}
       }
@@ -3256,7 +3086,6 @@
         document.getElementById('rec-flip-btn').style.visibility = 'hidden';
         document.getElementById('rec-retake-btn').classList.remove('hidden');
         document.getElementById('rec-send-normal-btn').classList.remove('hidden');
-        document.getElementById('rec-send-1x-btn').classList.remove('hidden');
       };
 
       mediaRecorder.start(250);
@@ -3282,11 +3111,11 @@
         await startRecorderCamera();
       } catch (err) {
         showToast(explainMediaError(err));
-        closeVideoRecorder(true);
+        closeVideoRecorder();
       }
     }
 
-    function sendRecordedVideo(isOneTime) {
+    function sendRecordedVideo() {
       if (!recordedBlob) return;
       if (recordedBlob.size > MAX_FILE_MB * 1024 * 1024) {
         showToast(`Video ${MAX_FILE_MB} MB se badi ho gayi — thodi chhoti record karo!`);
@@ -3307,11 +3136,10 @@
           fileName,
           fileType,
           fileSize,
-          oneTime: isOneTime,
           replyTo: replyPayload
         });
         cancelReply();
-        closeVideoRecorder(true);
+        closeVideoRecorder();
       };
       reader.readAsDataURL(recordedBlob);
     }
@@ -3345,7 +3173,7 @@
 
     function triggerPanic() {
       endCall(true);
-      closeVideoRecorder(true);
+      closeVideoRecorder();
       socket.emit('leave_vault');
       window.location.replace(PANIC_REDIRECT_URL);
     }
