@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QuickCalc • Smart Calculator</title>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
   <style>
     :root {
@@ -29,13 +30,14 @@
       height: 100dvh;
       width: 100vw;
       overflow: hidden;
-      background: linear-gradient(-45deg, #0f0c29, #2b1055, #1b3b6f, #0d324d);
+      background: linear-gradient(-45deg, #0d0724, #280f52, #113468, #082d46);
       background-size: 400% 400%;
-      animation: gradientFlow 12s ease infinite;
+      animation: gradientFlow 11s ease infinite;
       color: var(--text-main);
       display: flex;
       justify-content: center;
       align-items: center;
+      position: relative;
     }
 
     @keyframes gradientFlow {
@@ -44,16 +46,37 @@
       100% { background-position: 0% 50%; }
     }
 
+    /* Floating Neon Aurora Orbs */
+    .aurora-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.38;
+      pointer-events: none;
+      z-index: 0;
+      animation: orbDrift 9s ease-in-out infinite alternate;
+    }
+
+    .orb-1 { width: 260px; height: 260px; background: #ff4ecd; top: -60px; left: -60px; }
+    .orb-2 { width: 280px; height: 280px; background: #00e5ff; bottom: -80px; right: -70px; animation-delay: 2s; }
+    .orb-3 { width: 200px; height: 200px; background: #00f59b; top: 45%; left: 55%; animation-delay: 4s; }
+
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.14); }
+    }
+
     .app-shell {
       width: 100%;
       height: 100%;
       max-width: 480px;
       position: relative;
       overflow: hidden;
-      background: rgba(12, 14, 30, 0.7);
-      backdrop-filter: blur(20px);
+      background: rgba(10, 12, 28, 0.72);
+      backdrop-filter: blur(22px);
       display: flex;
       flex-direction: column;
+      z-index: 2;
     }
 
     @media (min-width: 500px) {
@@ -61,8 +84,17 @@
         height: 92dvh;
         border-radius: 28px;
         border: 1px solid var(--glass-border);
-        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.58), 0 0 36px rgba(0, 229, 255, 0.14);
       }
+    }
+
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 150;
     }
 
     .screen {
@@ -71,6 +103,12 @@
       display: flex;
       flex-direction: column;
       z-index: 5;
+      animation: screenIn 0.28s ease;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
     }
 
     .hidden {
@@ -80,44 +118,141 @@
       z-index: -1 !important;
     }
 
-    /* ================= 1. STEALTH CALCULATOR ================= */
+    @keyframes floatPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(255, 78, 205, 0.45); }
+      50% { box-shadow: 0 0 22px rgba(0, 229, 255, 0.75); }
+    }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @keyframes highlightFlash {
+      0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.85); }
+      100% { box-shadow: 0 0 0 14px rgba(0, 229, 255, 0); }
+    }
+
+    /* ================= 1. STEALTH CALCULATOR + TOP BAR ================= */
     #calc-screen {
-      padding: 24px 20px;
-      justify-content: flex-end;
-      background: rgba(10, 12, 26, 0.88);
+      padding: 16px 20px 24px;
+      justify-content: space-between;
+      background: rgba(10, 12, 26, 0.84);
       z-index: 10;
     }
 
-    .calc-brand {
-      position: absolute;
-      top: 20px;
-      left: 22px;
-      font-size: 0.9rem;
-      color: var(--text-dim);
-      letter-spacing: 1px;
+    .calc-topbar {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      pointer-events: none;
+      z-index: 15;
+    }
+
+    .invite-pill-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ff4ecd, #00e5ff);
+      color: #081020;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      animation: pulseGlow 2.6s ease-in-out infinite;
+      transition: transform 0.14s;
+      flex-shrink: 0;
+    }
+
+    .invite-pill-btn:active { transform: scale(0.9); }
+
+    .stealth-brand-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .calc-brand-label {
+      font-size: 0.86rem;
+      color: var(--text-dim);
+      letter-spacing: 0.6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .vault-quick-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #8cf4ff;
+      font-size: 0.7rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .vault-quick-dot:active { transform: scale(0.86); background: rgba(0, 229, 255, 0.28); }
+
+    .game-pill-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 245, 155, 0.45);
+      background: rgba(0, 245, 155, 0.16);
+      color: #8dffcf;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.14s;
+      flex-shrink: 0;
+    }
+
+    .game-pill-btn:active { transform: scale(0.9); }
+
+    .calc-bottom-wrap {
+      display: flex;
+      flex-direction: column;
     }
 
     .calc-display-wrap {
       text-align: right;
-      padding: 20px 10px 24px;
+      padding: 16px 8px 22px;
       pointer-events: none;
     }
 
-    .calc-expr { font-size: 1.1rem; color: var(--text-dim); min-height: 24px; word-break: break-all; }
+    .calc-expr { font-size: 1.05rem; color: var(--text-dim); min-height: 24px; word-break: break-all; }
 
     .calc-value {
       font-size: 3.3rem;
       font-weight: 600;
       margin-top: 6px;
       word-break: break-all;
-      background: linear-gradient(90deg, #fff, #b8f2ff);
+      background: linear-gradient(90deg, #fff, #9ef7ff, #ffb2ef);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
+      transition: transform 0.09s ease;
     }
 
     .calc-grid {
@@ -146,44 +281,39 @@
       justify-content: center;
     }
 
-    .calc-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.2); }
+    .calc-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
     .calc-btn.op { background: rgba(0, 229, 255, 0.18); color: #70f3ff; }
     .calc-btn.fn { background: rgba(255, 78, 205, 0.18); color: #ff9be4; }
     .calc-btn.eq {
       background: linear-gradient(135deg, #ff4ecd, #00e5ff);
       color: #0b0d1f;
       font-weight: 700;
-      box-shadow: 0 8px 22px rgba(0, 229, 255, 0.35);
+      box-shadow: 0 8px 22px rgba(0, 229, 255, 0.38);
     }
     .calc-btn.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; }
 
-    /* ================= 2. ROOM LOGIN + AUTO-HIDE PERMISSION GATE ================= */
-    #login-screen { justify-content: center; padding: 24px; gap: 13px; overflow-y: auto; z-index: 15; }
+    /* ================= 2. SIMPLE PRIVATE ROOM LOGIN ================= */
+    #login-screen { justify-content: center; padding: 26px; gap: 15px; overflow-y: auto; z-index: 15; }
 
     .vault-badge {
-      width: 72px;
-      height: 72px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
       margin: 0 auto 4px;
       background: linear-gradient(135deg, #ff4ecd, #00e5ff);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.9rem;
+      font-size: 2rem;
       color: #0d1024;
-      box-shadow: 0 0 30px rgba(255, 78, 205, 0.5);
+      box-shadow: 0 0 32px rgba(255, 78, 205, 0.55);
       animation: floatPulse 3s ease-in-out infinite;
       flex-shrink: 0;
     }
 
-    @keyframes floatPulse {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-6px) scale(1.04); }
-    }
-
     .login-title {
       text-align: center;
-      font-size: 1.65rem;
+      font-size: 1.7rem;
       font-weight: 700;
       background: linear-gradient(90deg, #ff79dc, #5cf2ff);
       -webkit-background-clip: text;
@@ -191,80 +321,11 @@
       -webkit-text-fill-color: transparent;
     }
 
-    .login-sub { text-align: center; font-size: 0.84rem; color: var(--text-dim); }
-
-    .perm-card {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 16px;
-      background: rgba(255, 214, 0, 0.14);
-      border: 1px solid rgba(255, 214, 0, 0.35);
-      color: #ffe885;
-      font-size: 0.8rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      overflow: hidden;
-      max-height: 80px;
-      transition: opacity 0.38s ease, transform 0.38s ease, max-height 0.42s ease, padding 0.42s ease, margin 0.42s ease;
-    }
-
-    .perm-card.denied {
-      background: rgba(255, 59, 92, 0.18);
-      border-color: rgba(255, 59, 92, 0.48);
-      color: #ff99aa;
-    }
-
-    .perm-card.removing {
-      opacity: 0;
-      transform: scale(0.9) translateY(-8px);
-      max-height: 0;
-      padding-top: 0;
-      padding-bottom: 0;
-      margin: 0;
-      border-width: 0;
-      pointer-events: none;
-    }
-
-    .perm-mini-btn {
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: none;
-      background: linear-gradient(135deg, #ff4ecd, #00e5ff);
-      color: #091020;
-      font-size: 0.74rem;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .perm-granted-anim {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(0, 245, 155, 0.24), rgba(0, 229, 255, 0.22));
-      border: 1px solid rgba(0, 245, 155, 0.6);
-      color: #9effd8;
-      font-size: 0.83rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 0 22px rgba(0, 245, 155, 0.25);
-      animation: permBadgeBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes permBadgeBounce {
-      0% { opacity: 0; transform: scale(0.75) translateY(10px); }
-      60% { opacity: 1; transform: scale(1.04) translateY(-2px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
+    .login-sub { text-align: center; font-size: 0.84rem; color: var(--text-dim); margin-bottom: 4px; }
 
     .input-box {
       width: 100%;
-      padding: 14px 17px;
+      padding: 15px 18px;
       border-radius: 18px;
       border: 1px solid var(--glass-border);
       background: rgba(255, 255, 255, 0.08);
@@ -274,47 +335,46 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .input-box:focus { border-color: var(--accent-2); box-shadow: 0 0 16px rgba(0, 229, 255, 0.25); }
+    .input-box:focus { border-color: var(--accent-2); box-shadow: 0 0 18px rgba(0, 229, 255, 0.3); }
     .input-box::placeholder { color: rgba(255, 255, 255, 0.45); }
 
     .primary-btn {
       width: 100%;
-      padding: 15px;
+      padding: 16px;
       border: none;
       border-radius: 999px;
       background: linear-gradient(135deg, #00f59b, #00e5ff);
       color: #081221;
-      font-size: 1.03rem;
+      font-size: 1.04rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 10px 26px rgba(0, 229, 255, 0.35);
+      box-shadow: 0 10px 26px rgba(0, 229, 255, 0.36);
       transition: transform 0.15s ease;
     }
 
     .primary-btn:active { transform: scale(0.96); }
-    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .error-msg { color: #ff7a90; font-size: 0.85rem; text-align: center; min-height: 20px; line-height: 1.35; }
     .back-calc-link { text-align: center; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; margin-top: 2px; }
 
-    /* ================= 3. WHATSAPP-STYLE CHAT SCREEN ================= */
+    /* ================= 3. WHATSAPP-STYLE PERMANENT CHAT SCREEN ================= */
     #chat-screen { display: flex; flex-direction: column; z-index: 20; }
 
     .chat-header {
-      padding: 11px 12px;
-      background: rgba(20, 22, 46, 0.9);
+      padding: 10px 10px;
+      background: rgba(20, 22, 46, 0.92);
       border-bottom: 1px solid var(--glass-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       z-index: 10;
     }
 
-    .partner-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .partner-info { display: flex; align-items: center; gap: 7px; min-width: 0; }
 
     .back-btn {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: none;
       background: rgba(255, 255, 255, 0.1);
@@ -326,25 +386,25 @@
       flex-shrink: 0;
     }
 
-    .avatar-wrap { position: relative; width: 42px; height: 42px; flex-shrink: 0; }
+    .avatar-wrap { position: relative; width: 38px; height: 38px; flex-shrink: 0; }
 
     .avatar {
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       background: linear-gradient(135deg, #ff4ecd, #7a5cff);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 1.1rem;
+      font-size: 1rem;
       box-shadow: 0 4px 14px rgba(255, 78, 205, 0.35);
     }
 
     .status-dot {
       position: absolute;
-      bottom: 1px;
-      right: 1px;
+      bottom: 0;
+      right: 0;
       width: 11px;
       height: 11px;
       border-radius: 50%;
@@ -355,26 +415,21 @@
 
     .status-dot.live { background: #00f59b; box-shadow: 0 0 10px #00f59b; }
     .partner-text { min-width: 0; }
-    .partner-name { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .partner-status { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; transition: color 0.2s; }
+    .partner-name { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .partner-status { font-size: 0.72rem; color: var(--text-dim); margin-top: 1px; }
     .partner-status.live { color: #00f59b; font-weight: 600; }
     .partner-status.typing { color: #00e5ff; font-weight: 600; animation: pulseText 1s infinite; }
 
-    @keyframes pulseText {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.45; }
-    }
-
-    .header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .circle-icon-btn {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: none;
       background: rgba(255, 255, 255, 0.1);
       color: #fff;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -389,7 +444,7 @@
     .btn-panic { background: linear-gradient(135deg, #ff3b5c, #ff0040); color: #fff; box-shadow: 0 0 12px rgba(255, 59, 92, 0.45); }
 
     .privacy-bar {
-      padding: 6px 12px;
+      padding: 6px 10px;
       background: rgba(0, 0, 0, 0.28);
       display: flex;
       align-items: center;
@@ -480,16 +535,6 @@
       border: none !important;
       box-shadow: none !important;
       padding: 4px 6px;
-    }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    @keyframes highlightFlash {
-      0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.85); }
-      100% { box-shadow: 0 0 0 14px rgba(0, 229, 255, 0); }
     }
 
     .msg-bubble.highlight-flash { animation: highlightFlash 0.7s ease; }
@@ -821,6 +866,299 @@
 
     .send-circle-btn:active { transform: scale(0.9); }
 
+    /* ================= INVITE & ANIMATED QR MODAL ================= */
+    #invite-modal,
+    #game-modal {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(165deg, rgba(12, 10, 34, 0.98), rgba(20, 14, 48, 0.98));
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 14px;
+      overflow-y: auto;
+      animation: screenIn 0.24s ease;
+    }
+
+    .modal-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .viewer-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .viewer-back-btn:active { transform: scale(0.94); }
+
+    .invite-hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+    .invite-icon-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff4ecd, #00e5ff);
+      color: #081022;
+      font-size: 1.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(255, 78, 205, 0.55);
+      animation: floatPulse 2.6s ease-in-out infinite;
+    }
+
+    .invite-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ff79dc, #70f3ff, #8dffcf);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .invite-sub { font-size: 0.8rem; color: var(--text-dim); }
+
+    .invite-mode-tabs,
+    .game-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .invite-tab,
+    .game-tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .invite-tab.active,
+    .game-tab-btn.active {
+      background: linear-gradient(135deg, #ff4ecd, #00e5ff);
+      color: #071020;
+      box-shadow: 0 6px 18px rgba(0, 229, 255, 0.35);
+    }
+
+    .invite-card-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: popIn 0.22s ease;
+    }
+
+    .link-display-pill {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px dashed rgba(0, 229, 255, 0.45);
+      color: #8cf4ff;
+      font-size: 0.82rem;
+      word-break: break-all;
+      text-align: center;
+    }
+
+    .status-confirm-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(0, 245, 155, 0.2);
+      border: 1px solid rgba(0, 245, 155, 0.6);
+      color: #9effd8;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .invite-btn-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .action-glow-btn {
+      padding: 12px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.14s, filter 0.2s;
+    }
+
+    .action-glow-btn:active { transform: scale(0.94); }
+    .btn-copy-link { background: linear-gradient(135deg, #00f59b, #00e5ff); color: #061422; box-shadow: 0 6px 18px rgba(0, 245, 155, 0.32); }
+    .btn-share-link { background: linear-gradient(135deg, #ff4ecd, #ff9a3c); color: #16091f; box-shadow: 0 6px 18px rgba(255, 78, 205, 0.35); }
+    .btn-done-state { background: linear-gradient(135deg, #00e676, #00bfa5) !important; color: #041910 !important; }
+
+    .qr-stage {
+      width: 244px;
+      height: 244px;
+      border-radius: 22px;
+      background: rgba(8, 10, 24, 0.9);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    .qr-loader-anim {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle, rgba(255, 78, 205, 0.16), rgba(8, 10, 26, 0.96));
+    }
+
+    .qr-laser-line {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #00e5ff, #ff4ecd, transparent);
+      box-shadow: 0 0 14px #00e5ff;
+      animation: laserScan 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes laserScan {
+      0% { top: 18px; }
+      100% { top: 220px; }
+    }
+
+    .qr-spinner-rings {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.12);
+      border-top-color: #ff4ecd;
+      border-right-color: #00e5ff;
+      animation: spinRing 0.8s linear infinite;
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    #qr-branded-canvas {
+      border-radius: 18px;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ================= TIME-PASS NEON GAMES ================= */
+    .game-arena {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    #snake-canvas {
+      background: rgba(6, 8, 22, 0.94);
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      border-radius: 18px;
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.22);
+      touch-action: none;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      gap: 8px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .dpad-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      color: #8cf4ff;
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-btn:active { transform: scale(0.9); background: rgba(0, 229, 255, 0.28); }
+
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 84px);
+      gap: 10px;
+    }
+
+    .ttt-cell {
+      width: 84px;
+      height: 84px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 2.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, background 0.2s;
+    }
+
+    .ttt-cell:active { transform: scale(0.92); }
+    .ttt-cell.x { color: #00e5ff; text-shadow: 0 0 14px rgba(0, 229, 255, 0.75); }
+    .ttt-cell.o { color: #ff4ecd; text-shadow: 0 0 14px rgba(255, 78, 205, 0.75); }
+    .ttt-cell.win { background: rgba(0, 245, 155, 0.24); border-color: #00f59b; }
+
     /* ================= MESSAGE LONG-PRESS ACTION SHEET ================= */
     .action-backdrop {
       position: absolute;
@@ -879,7 +1217,7 @@
     .sheet-btn.edit { background: rgba(255, 214, 0, 0.22); color: #ffe680; }
     .sheet-btn.del { background: rgba(255, 59, 92, 0.26); color: #ff8599; }
 
-    /* ================= PHOTO PREVIEW MODAL (TOP BACK BAR + BACK BUTTON SAFE) ================= */
+    /* ================= PHOTO PREVIEW MODAL ================= */
     .modal-overlay {
       position: absolute;
       inset: 0;
@@ -904,23 +1242,6 @@
       flex-shrink: 0;
       z-index: 2;
     }
-
-    .viewer-back-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .viewer-back-btn:active { transform: scale(0.94); }
 
     .viewer-title {
       flex: 1;
@@ -1007,12 +1328,7 @@
       overflow: hidden;
     }
 
-    .rec-stage video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
+    .rec-stage video { width: 100%; height: 100%; object-fit: cover; }
     #rec-playback-preview { object-fit: contain; background: #000; }
 
     .rec-timer-pill {
@@ -1028,13 +1344,7 @@
       gap: 7px;
     }
 
-    .rec-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #ff3b5c;
-    }
-
+    .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b5c; }
     .rec-dot.blinking { animation: pulseText 0.8s infinite; }
 
     .rec-controls {
@@ -1063,12 +1373,7 @@
     }
 
     .shutter-btn:active { transform: scale(0.92); }
-    .shutter-btn.recording {
-      background: #ff1744;
-      border-radius: 20px;
-      width: 58px;
-      height: 58px;
-    }
+    .shutter-btn.recording { background: #ff1744; border-radius: 20px; width: 58px; height: 58px; }
 
     .rec-action-btn {
       padding: 11px 16px;
@@ -1109,7 +1414,6 @@
     }
 
     #ring-light-frame.on { display: block; }
-
     #remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #000; }
 
     #local-video {
@@ -1234,17 +1538,18 @@
       top: 16px;
       left: 50%;
       transform: translateX(-50%) translateY(-120px);
-      background: rgba(15, 20, 42, 0.96);
+      background: linear-gradient(135deg, rgba(16, 22, 48, 0.97), rgba(34, 14, 58, 0.97));
       border: 1px solid var(--accent-2);
       color: #fff;
-      padding: 10px 16px;
-      border-radius: 18px;
-      font-size: 0.82rem;
-      z-index: 120;
-      transition: transform 0.3s ease;
-      max-width: 90%;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      z-index: 160;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: 92%;
       text-align: center;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 229, 255, 0.35);
       pointer-events: none;
     }
 
@@ -1252,69 +1557,85 @@
   </style>
 </head>
 <body>
+  <div class="aurora-orb orb-1"></div>
+  <div class="aurora-orb orb-2"></div>
+  <div class="aurora-orb orb-3"></div>
+
   <div class="app-shell">
+    <canvas id="fx-canvas"></canvas>
     <div id="toast" class="toast">Alert</div>
 
     <!-- Hidden Raw Camera & Processing Canvas for Live Beauty/Filters -->
     <video id="raw-camera-video" autoplay playsinline muted style="display:none;"></video>
     <canvas id="filter-canvas" style="display:none;"></canvas>
 
-    <!-- ================= 1. STEALTH CALCULATOR ================= -->
+    <!-- ================= 1. STEALTH CALCULATOR + TOP-LEFT INVITE + GAME ================= -->
     <div id="calc-screen" class="screen">
-      <div class="calc-brand"><i class="fa-solid fa-calculator"></i> QuickCalc</div>
-      <div class="calc-display-wrap">
-        <div id="calc-expr" class="calc-expr"></div>
-        <div id="calc-val" class="calc-value">0</div>
+      <div class="calc-topbar">
+        <button type="button" class="invite-pill-btn" onclick="openInviteModal()" title="Invite Partner via Link or QR">
+          <i class="fa-solid fa-user-plus"></i> Invite
+        </button>
+
+        <div class="stealth-brand-cluster">
+          <span class="calc-brand-label" onclick="openSecretVaultEasy()" title="Tap to Open Secret Room">
+            <i class="fa-solid fa-calculator"></i> QuickCalc
+          </span>
+          <button type="button" class="vault-quick-dot" onclick="openSecretVaultEasy()" title="Enter Secret Chat">
+            <i class="fa-solid fa-lock"></i>
+          </button>
+        </div>
+
+        <button type="button" class="game-pill-btn" onclick="openGameModal()" title="Play Time-Pass Game">
+          <i class="fa-solid fa-gamepad"></i> Game
+        </button>
       </div>
-      <div class="calc-grid">
-        <button type="button" class="calc-btn fn" onclick="calcClear()">C</button>
-        <button type="button" class="calc-btn fn" onclick="calcBack()"><i class="fa-solid fa-delete-left"></i></button>
-        <button type="button" class="calc-btn op" onclick="calcAdd('%')">%</button>
-        <button type="button" class="calc-btn op" onclick="calcAdd('/')">÷</button>
 
-        <button type="button" class="calc-btn" onclick="calcAdd('7')">7</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('8')">8</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('9')">9</button>
-        <button type="button" class="calc-btn op" onclick="calcAdd('*')">×</button>
+      <div class="calc-bottom-wrap">
+        <div class="calc-display-wrap">
+          <div id="calc-expr" class="calc-expr"></div>
+          <div id="calc-val" class="calc-value">0</div>
+        </div>
 
-        <button type="button" class="calc-btn" onclick="calcAdd('4')">4</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('5')">5</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('6')">6</button>
-        <button type="button" class="calc-btn op" onclick="calcAdd('-')">−</button>
+        <div class="calc-grid">
+          <button type="button" class="calc-btn fn" onclick="calcClear()">C</button>
+          <button type="button" class="calc-btn fn" onclick="calcBack()"><i class="fa-solid fa-delete-left"></i></button>
+          <button type="button" class="calc-btn op" onclick="calcAdd('%')">%</button>
+          <button type="button" class="calc-btn op" onclick="calcAdd('/')">÷</button>
 
-        <button type="button" class="calc-btn" onclick="calcAdd('1')">1</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('2')">2</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('3')">3</button>
-        <button type="button" class="calc-btn op" onclick="calcAdd('+')">+</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('7')">7</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('8')">8</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('9')">9</button>
+          <button type="button" class="calc-btn op" onclick="calcAdd('*')">×</button>
 
-        <button type="button" class="calc-btn zero" onclick="calcAdd('0')">0</button>
-        <button type="button" class="calc-btn" onclick="calcAdd('.')">.</button>
-        <button type="button" class="calc-btn eq" onclick="calcEqual()">=</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('4')">4</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('5')">5</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('6')">6</button>
+          <button type="button" class="calc-btn op" onclick="calcAdd('-')">−</button>
+
+          <button type="button" class="calc-btn" onclick="calcAdd('1')">1</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('2')">2</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('3')">3</button>
+          <button type="button" class="calc-btn op" onclick="calcAdd('+')">+</button>
+
+          <button type="button" class="calc-btn zero" onclick="calcAdd('0')">0</button>
+          <button type="button" class="calc-btn" onclick="calcAdd('.')">.</button>
+          <button type="button" class="calc-btn eq" onclick="calcEqual()">=</button>
+        </div>
       </div>
     </div>
 
-    <!-- ================= 2. PRIVATE ROOM LOGIN + AUTO-HIDE PERMISSION GATE ================= -->
+    <!-- ================= 2. SIMPLE PRIVATE ROOM LOGIN (NO PERMISSION BLOCK) ================= -->
     <div id="login-screen" class="screen hidden">
       <div class="vault-badge"><i class="fa-solid fa-user-secret"></i></div>
       <div class="login-title">Secret Live Room</div>
-      <div class="login-sub">WhatsApp-style Permanent Chat • Jab tak Delete na karo, SMS safe rahenge</div>
-
-      <div id="perm-card" class="perm-card">
-        <span id="perm-status-text"><i class="fa-solid fa-camera"></i> Camera + Mic Permission Pending</span>
-        <button type="button" class="perm-mini-btn" onclick="requestPreLoginPermissions()">Allow Now</button>
-      </div>
-
-      <div id="perm-granted-anim" class="perm-granted-anim hidden">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>Camera & Mic Access Mil Gaya!</span>
-      </div>
+      <div class="login-sub">Nickname, Room Name aur Secret PIN daal kar sidha join karo</div>
 
       <input id="inp-name" class="input-box" type="text" placeholder="Apna Nickname (dono alag rakho, e.g. R / P)" maxlength="18" />
       <input id="inp-room" class="input-box" type="text" placeholder="Secret Room Name (e.g. math101)" maxlength="24" />
       <input id="inp-pin" class="input-box" type="password" inputmode="numeric" placeholder="4-Digit Secret PIN (e.g. 4829)" maxlength="8" />
 
       <div id="login-error" class="error-msg"></div>
-      <button type="button" id="join-btn" class="primary-btn" onclick="joinVault()"><i class="fa-solid fa-lock-open"></i> Allow & Enter Room</button>
+      <button type="button" id="join-btn" class="primary-btn" onclick="joinVault()"><i class="fa-solid fa-lock-open"></i> Enter Private Room</button>
       <div class="back-calc-link" onclick="showScreen('calc-screen')"><i class="fa-solid fa-arrow-left"></i> Wapas Calculator pe jao</div>
     </div>
 
@@ -1325,13 +1646,16 @@
           <button type="button" class="back-btn" title="Back to Calculator (Chat Safe Rahegi)" onclick="leaveToCalcKeepChat()">
             <i class="fa-solid fa-arrow-left"></i>
           </button>
+          <button type="button" class="invite-pill-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="openInviteModal()" title="Invite Partner">
+            <i class="fa-solid fa-user-plus"></i> Invite
+          </button>
           <div class="avatar-wrap">
             <div id="partner-avatar" class="avatar">P</div>
             <div id="status-dot" class="status-dot"></div>
           </div>
           <div class="partner-text">
             <div id="partner-name" class="partner-name">Waiting...</div>
-            <div id="partner-status" class="partner-status">Partner Offline</div>
+            <div id="partner-status" class="partner-status">Offline</div>
           </div>
         </div>
 
@@ -1353,9 +1677,12 @@
 
       <div class="privacy-bar">
         <span id="room-label">Room: ---</span>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:5px;">
+          <button type="button" class="pill-toggle" onclick="openGameModal()" title="Play Game While Waiting">
+            <i class="fa-solid fa-gamepad"></i> Game
+          </button>
           <button type="button" id="clear-all-btn" class="pill-toggle" onclick="confirmClearAllChat()" title="Manually Delete All Chat">
-            <i class="fa-solid fa-trash-can"></i> Clear Chat
+            <i class="fa-solid fa-trash-can"></i> Clear
           </button>
           <button type="button" id="blur-toggle" class="pill-toggle" onclick="toggleBlur()">
             <i class="fa-solid fa-eye-slash"></i> Blur
@@ -1430,6 +1757,124 @@
       </div>
     </div>
 
+    <!-- ================= INVITE & QR CODE MODAL ================= -->
+    <div id="invite-modal" class="hidden">
+      <div class="modal-top-row">
+        <button type="button" class="viewer-back-btn" onclick="closeInviteModal()">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </button>
+        <span style="font-size:0.82rem; color:#8cf4ff; font-weight:700;"><i class="fa-solid fa-wand-magic-sparkles"></i> Partner Invite</span>
+      </div>
+
+      <div class="invite-hero">
+        <div class="invite-icon-ring"><i class="fa-solid fa-paper-plane"></i></div>
+        <div class="invite-title">Invite Your Partner</div>
+        <div class="invite-sub">Link copy karke bhejo ya Animated QR Code scan karwao</div>
+      </div>
+
+      <div class="invite-mode-tabs">
+        <button type="button" id="inv-tab-link" class="invite-tab active" onclick="switchInviteTab('link')">
+          <i class="fa-solid fa-link"></i> Share Link
+        </button>
+        <button type="button" id="inv-tab-qr" class="invite-tab" onclick="switchInviteTab('qr')">
+          <i class="fa-solid fa-qrcode"></i> QR Code
+        </button>
+      </div>
+
+      <div id="invite-link-section" class="invite-card-box">
+        <div style="font-size:0.82rem; color:var(--text-dim); text-align:center;">
+          Ye link apne partner ko bhejo — click karte hi app khul jayega:
+        </div>
+        <div id="invite-url-box" class="link-display-pill">https://...</div>
+
+        <div id="link-confirm-badge" class="status-confirm-pill hidden">
+          <i class="fa-solid fa-circle-check"></i>
+          <span id="link-confirm-text">Link Copy Ho Gaya!</span>
+        </div>
+
+        <div class="invite-btn-row">
+          <button type="button" id="btn-copy-invite" class="action-glow-btn btn-copy-link" onclick="copyInviteLink()">
+            <i class="fa-solid fa-copy"></i> Copy Link
+          </button>
+          <button type="button" class="action-glow-btn btn-share-link" onclick="shareInviteLink()">
+            <i class="fa-solid fa-share-nodes"></i> Share Link
+          </button>
+        </div>
+      </div>
+
+      <div id="invite-qr-section" class="invite-card-box hidden">
+        <div class="qr-stage">
+          <div id="qr-generating-anim" class="qr-loader-anim hidden">
+            <div class="qr-laser-line"></div>
+            <div class="qr-spinner-rings"></div>
+            <div style="font-size:0.84rem; font-weight:700; color:#8cf4ff;">QR Code Generate Ho Raha Hai...</div>
+          </div>
+          <canvas id="qr-branded-canvas" width="236" height="236" class="hidden"></canvas>
+        </div>
+
+        <div id="qr-confirm-badge" class="status-confirm-pill hidden">
+          <i class="fa-solid fa-circle-check"></i>
+          <span id="qr-confirm-text">QR Code Save Ho Gaya!</span>
+        </div>
+
+        <button type="button" id="btn-regen-qr" class="pill-toggle" style="padding:7px 14px; font-size:0.78rem;" onclick="generateAnimatedQR()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Re-Generate QR Animation
+        </button>
+
+        <div class="invite-btn-row">
+          <button type="button" id="btn-save-qr" class="action-glow-btn btn-copy-link" onclick="saveQRCodeImage()">
+            <i class="fa-solid fa-download"></i> Save QR
+          </button>
+          <button type="button" class="action-glow-btn btn-share-link" onclick="shareQRCodeImage()">
+            <i class="fa-solid fa-share-nodes"></i> Share QR
+          </button>
+        </div>
+      </div>
+
+      <div style="text-align:center; font-size:0.75rem; color:var(--text-dim);">
+        Tip: Room Name aur Secret PIN alag se bata dena
+      </div>
+    </div>
+
+    <!-- ================= TIME-PASS NEON ARCADE MODAL ================= -->
+    <div id="game-modal" class="hidden">
+      <div class="modal-top-row">
+        <button type="button" class="viewer-back-btn" onclick="closeGameModal()">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </button>
+        <div style="font-weight:800; font-size:0.95rem; color:#8cf4ff;"><i class="fa-solid fa-gamepad"></i> Neon Time-Pass</div>
+        <span id="game-score-pill" class="pill-toggle active" style="font-weight:800;">Score: 0</span>
+      </div>
+
+      <div class="game-tabs">
+        <button type="button" id="gtab-snake" class="game-tab-btn active" onclick="switchGameTab('snake')">🐍 Neon Snake</button>
+        <button type="button" id="gtab-ttt" class="game-tab-btn" onclick="switchGameTab('ttt')">❌⭕ Tic-Tac-Toe</button>
+      </div>
+
+      <div id="arena-snake" class="game-arena">
+        <canvas id="snake-canvas" width="280" height="280"></canvas>
+        <div class="dpad-grid">
+          <div></div>
+          <button type="button" class="dpad-btn" onclick="setSnakeDir(0, -1)"><i class="fa-solid fa-arrow-up"></i></button>
+          <div></div>
+          <button type="button" class="dpad-btn" onclick="setSnakeDir(-1, 0)"><i class="fa-solid fa-arrow-left"></i></button>
+          <button type="button" class="dpad-btn" onclick="resetSnakeGame()" title="Restart"><i class="fa-solid fa-rotate-right"></i></button>
+          <button type="button" class="dpad-btn" onclick="setSnakeDir(1, 0)"><i class="fa-solid fa-arrow-right"></i></button>
+          <div></div>
+          <button type="button" class="dpad-btn" onclick="setSnakeDir(0, 1)"><i class="fa-solid fa-arrow-down"></i></button>
+          <div></div>
+        </div>
+      </div>
+
+      <div id="arena-ttt" class="game-arena hidden">
+        <div id="ttt-status" style="font-size:0.95rem; font-weight:700; color:#ffe066;">Aapki Baari (X)</div>
+        <div id="ttt-board" class="ttt-board"></div>
+        <button type="button" class="action-glow-btn btn-copy-link" style="padding:10px 22px;" onclick="resetTTT()">
+          <i class="fa-solid fa-rotate-right"></i> New Match
+        </button>
+      </div>
+    </div>
+
     <!-- ================= LONG-PRESS MESSAGE ACTION MENU ================= -->
     <div id="action-backdrop" class="action-backdrop hidden" onclick="closeActionSheet()">
       <div class="action-sheet" onclick="event.stopPropagation()">
@@ -1443,7 +1888,7 @@
       </div>
     </div>
 
-    <!-- ================= PHOTO PREVIEW MODAL (TOP BACK BAR + BACK BUTTON SAFE) ================= -->
+    <!-- ================= PHOTO PREVIEW MODAL ================= -->
     <div id="viewer-modal" class="modal-overlay hidden">
       <div class="viewer-topbar">
         <button type="button" class="viewer-back-btn" onclick="closeViewerModal()">
@@ -1624,9 +2069,8 @@
     let partnerName = "Partner";
     let isBlurred = false;
     let typingTimeout = null;
-    let mediaPermGranted = false;
 
-    // Permanent Chat States (No auto-delete ever)
+    // Permanent Chat States
     const unseenIncomingIds = new Set();
     const renderedMsgIds = new Set();
     const messageStore = new Map();
@@ -1668,6 +2112,550 @@
         { urls: 'stun:stun1.l.google.com:19302' }
       ]
     };
+
+    // ================= PHONE HARDWARE BACK BUTTON HANDLER =================
+    function pushUiHistory(tag) {
+      try { history.pushState({ ui: tag, ts: Date.now() }, ''); } catch {}
+    }
+
+    window.addEventListener('popstate', () => {
+      if (!document.getElementById('invite-modal').classList.contains('hidden')) {
+        closeInviteModal();
+        return;
+      }
+      if (!document.getElementById('game-modal').classList.contains('hidden')) {
+        closeGameModal();
+        return;
+      }
+      if (!document.getElementById('viewer-modal').classList.contains('hidden')) {
+        closeViewerModal();
+        return;
+      }
+      if (!document.getElementById('recorder-modal').classList.contains('hidden')) {
+        closeVideoRecorder();
+        return;
+      }
+      if (!document.getElementById('action-backdrop').classList.contains('hidden')) {
+        closeActionSheet();
+        return;
+      }
+      if (document.getElementById('emoji-sticker-tray').classList.contains('open')) {
+        closeEmojiTray();
+        return;
+      }
+      if (document.getElementById('filter-panel').classList.contains('open')) {
+        toggleFilterPanel();
+        return;
+      }
+      if (!document.getElementById('chat-screen').classList.contains('hidden')) {
+        pushUiHistory('chat-guard');
+        showToast("Calculator par jaane ke liye upar ← Back button dabao");
+      }
+    });
+
+    // ================= SPARKLE / CONFETTI PARTICLE ENGINE =================
+    const fxParticles = [];
+    let fxAnimRunning = false;
+
+    function launchConfettiBurst() {
+      const canvas = document.getElementById('fx-canvas');
+      if (!canvas) return;
+      canvas.width = canvas.offsetWidth || 400;
+      canvas.height = canvas.offsetHeight || 700;
+      const colors = ['#ff4ecd', '#00e5ff', '#00f59b', '#ffd600', '#ff7a3c', '#b388ff'];
+      const cx = canvas.width / 2;
+      const cy = canvas.height * 0.42;
+
+      for (let i = 0; i < 42; i++) {
+        const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.4;
+        const speed = 3 + Math.random() * 6.5;
+        fxParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          size: 4 + Math.random() * 4,
+          color: colors[i % colors.length],
+          alpha: 1,
+          rot: Math.random() * 360
+        });
+      }
+
+      if (!fxAnimRunning) {
+        fxAnimRunning = true;
+        requestAnimationFrame(stepConfetti);
+      }
+    }
+
+    function stepConfetti() {
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = fxParticles.length - 1; i >= 0; i--) {
+        const p = fxParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.alpha -= 0.018;
+        p.rot += 6;
+
+        if (p.alpha <= 0) {
+          fxParticles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+
+      if (fxParticles.length > 0) requestAnimationFrame(stepConfetti);
+      else fxAnimRunning = false;
+    }
+
+    // ================= AUTO-FILL ROOM FROM INVITE URL (?room=...) =================
+    (function checkInviteQueryParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const invitedRoom = params.get('room');
+        if (invitedRoom) {
+          document.getElementById('inp-room').value = invitedRoom.trim();
+          showScreen('login-screen');
+          showToast("Invite Link se Room '" + invitedRoom + "' ready hai!");
+        }
+      } catch {}
+    })();
+
+    // ================= INVITE & ANIMATED QR CODE SYSTEM =================
+    let qrGenTimeout = null;
+
+    function getInviteShareUrl() {
+      const base = window.location.origin + window.location.pathname;
+      const activeRm = currentRoom || document.getElementById('inp-room').value.trim();
+      return activeRm ? `${base}?room=${encodeURIComponent(activeRm)}` : base;
+    }
+
+    function openInviteModal() {
+      const url = getInviteShareUrl();
+      document.getElementById('invite-url-box').textContent = url;
+      document.getElementById('link-confirm-badge').classList.add('hidden');
+      document.getElementById('qr-confirm-badge').classList.add('hidden');
+      switchInviteTab('link');
+      document.getElementById('invite-modal').classList.remove('hidden');
+      pushUiHistory('invite');
+    }
+
+    function closeInviteModal() {
+      clearTimeout(qrGenTimeout);
+      document.getElementById('invite-modal').classList.add('hidden');
+    }
+
+    function switchInviteTab(tab) {
+      document.getElementById('inv-tab-link').classList.toggle('active', tab === 'link');
+      document.getElementById('inv-tab-qr').classList.toggle('active', tab === 'qr');
+      document.getElementById('invite-link-section').classList.toggle('hidden', tab !== 'link');
+      document.getElementById('invite-qr-section').classList.toggle('hidden', tab !== 'qr');
+
+      if (tab === 'qr') generateAnimatedQR();
+    }
+
+    async function copyInviteLink() {
+      const url = getInviteShareUrl();
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+
+      const btn = document.getElementById('btn-copy-invite');
+      btn.classList.add('btn-done-state');
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+
+      const badge = document.getElementById('link-confirm-badge');
+      document.getElementById('link-confirm-text').textContent = "Link Copy Ho Gaya!";
+      badge.classList.remove('hidden');
+
+      playTone(920, 0.14);
+      launchConfettiBurst();
+      showToast("✅ Invite Link Copy Ho Gaya!");
+
+      setTimeout(() => {
+        btn.classList.remove('btn-done-state');
+        btn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy Link';
+      }, 2600);
+    }
+
+    async function shareInviteLink() {
+      const url = getInviteShareUrl();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'QuickCalc • Private Room',
+            text: 'Is link par click karke Secret Room join karo:',
+            url
+          });
+          const badge = document.getElementById('link-confirm-badge');
+          document.getElementById('link-confirm-text').textContent = "Link Share Ho Gaya!";
+          badge.classList.remove('hidden');
+          launchConfettiBurst();
+          return;
+        } catch {}
+      }
+      await copyInviteLink();
+    }
+
+    function generateAnimatedQR() {
+      clearTimeout(qrGenTimeout);
+      const loader = document.getElementById('qr-generating-anim');
+      const canvas = document.getElementById('qr-branded-canvas');
+      document.getElementById('qr-confirm-badge').classList.add('hidden');
+
+      canvas.classList.add('hidden');
+      loader.classList.remove('hidden');
+      playTone(620, 0.1);
+
+      qrGenTimeout = setTimeout(() => {
+        renderBrandedQRCanvas(getInviteShareUrl());
+        loader.classList.add('hidden');
+        canvas.classList.remove('hidden');
+        playTone(980, 0.15);
+        launchConfettiBurst();
+      }, 950);
+    }
+
+    function renderBrandedQRCanvas(urlText) {
+      const outCanvas = document.getElementById('qr-branded-canvas');
+      const ctx = outCanvas.getContext('2d');
+      const W = outCanvas.width;
+      const H = outCanvas.height;
+
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#ff4ecd');
+      bgGrad.addColorStop(0.5, '#7f00ff');
+      bgGrad.addColorStop(1, '#00e5ff');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 16);
+      else ctx.rect(pad, pad, W - pad * 2, H - pad * 2);
+      ctx.fill();
+
+      const tempCanvas = document.createElement('canvas');
+      if (typeof QRious !== 'undefined') {
+        new QRious({
+          element: tempCanvas,
+          value: urlText,
+          size: 188,
+          level: 'H',
+          background: '#ffffff',
+          foreground: '#120b2e'
+        });
+        ctx.drawImage(tempCanvas, (W - 188) / 2, (H - 188) / 2);
+      } else {
+        ctx.fillStyle = '#120b2e';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Scan Link:', W / 2, H / 2 - 8);
+        ctx.fillText(urlText.slice(0, 28), W / 2, H / 2 + 12);
+      }
+
+      const cx = W / 2;
+      const cy = H / 2;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      const badgeGrad = ctx.createLinearGradient(cx - 14, cy - 14, cx + 14, cy + 14);
+      badgeGrad.addColorStop(0, '#ff4ecd');
+      badgeGrad.addColorStop(1, '#00e5ff');
+      ctx.fillStyle = badgeGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('♥', cx, cy + 1);
+    }
+
+    function saveQRCodeImage() {
+      const canvas = document.getElementById('qr-branded-canvas');
+      if (canvas.classList.contains('hidden')) return;
+
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'QuickCalc-Invite-QR.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        const btn = document.getElementById('btn-save-qr');
+        btn.classList.add('btn-done-state');
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Saved!';
+
+        const badge = document.getElementById('qr-confirm-badge');
+        document.getElementById('qr-confirm-text').textContent = "QR Code Save Ho Gaya!";
+        badge.classList.remove('hidden');
+
+        playTone(940, 0.14);
+        launchConfettiBurst();
+        showToast("✅ QR Code Gallery Mein Save Ho Gaya!");
+
+        setTimeout(() => {
+          btn.classList.remove('btn-done-state');
+          btn.innerHTML = '<i class="fa-solid fa-download"></i> Save QR';
+        }, 2600);
+      }, 'image/png');
+    }
+
+    async function shareQRCodeImage() {
+      const canvas = document.getElementById('qr-branded-canvas');
+      if (canvas.classList.contains('hidden')) return;
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], 'QuickCalc-Invite-QR.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: 'QuickCalc Invite QR',
+              text: 'Is QR Code ko scan karke Secret Room join karo:',
+              files: [file]
+            });
+            const badge = document.getElementById('qr-confirm-badge');
+            document.getElementById('qr-confirm-text').textContent = "QR Code Share Ho Gaya!";
+            badge.classList.remove('hidden');
+            launchConfettiBurst();
+            return;
+          } catch {}
+        }
+        saveQRCodeImage();
+        showToast("QR Save ho gaya — ab gallery se WhatsApp par bhej do!");
+      }, 'image/png');
+    }
+
+    // ================= TIME-PASS NEON ARCADE (SNAKE + TIC-TAC-TOE) =================
+    let activeGameTab = 'snake';
+    let snakeLoop = null;
+    let snakeBody = [];
+    let snakeDir = { x: 1, y: 0 };
+    let snakeNextDir = { x: 1, y: 0 };
+    let snakeFood = { x: 10, y: 10 };
+    let snakeScore = 0;
+
+    function openGameModal() {
+      document.getElementById('game-modal').classList.remove('hidden');
+      pushUiHistory('game');
+      switchGameTab(activeGameTab);
+    }
+
+    function closeGameModal() {
+      clearInterval(snakeLoop);
+      snakeLoop = null;
+      document.getElementById('game-modal').classList.add('hidden');
+    }
+
+    function switchGameTab(tab) {
+      activeGameTab = tab;
+      document.getElementById('gtab-snake').classList.toggle('active', tab === 'snake');
+      document.getElementById('gtab-ttt').classList.toggle('active', tab === 'ttt');
+      document.getElementById('arena-snake').classList.toggle('hidden', tab !== 'snake');
+      document.getElementById('arena-ttt').classList.toggle('hidden', tab !== 'ttt');
+
+      if (tab === 'snake') resetSnakeGame();
+      else { clearInterval(snakeLoop); resetTTT(); }
+    }
+
+    function resetSnakeGame() {
+      clearInterval(snakeLoop);
+      snakeBody = [{ x: 7, y: 7 }, { x: 6, y: 7 }, { x: 5, y: 7 }];
+      snakeDir = { x: 1, y: 0 };
+      snakeNextDir = { x: 1, y: 0 };
+      snakeScore = 0;
+      document.getElementById('game-score-pill').textContent = 'Score: 0';
+      spawnSnakeFood();
+      drawSnakeFrame();
+      snakeLoop = setInterval(tickSnake, 135);
+    }
+
+    function spawnSnakeFood() {
+      snakeFood = { x: Math.floor(Math.random() * 14), y: Math.floor(Math.random() * 14) };
+    }
+
+    function setSnakeDir(dx, dy) {
+      if (snakeDir.x + dx === 0 && snakeDir.y + dy === 0) return;
+      snakeNextDir = { x: dx, y: dy };
+    }
+
+    function tickSnake() {
+      snakeDir = snakeNextDir;
+      const head = {
+        x: (snakeBody[0].x + snakeDir.x + 14) % 14,
+        y: (snakeBody[0].y + snakeDir.y + 14) % 14
+      };
+
+      if (snakeBody.some(s => s.x === head.x && s.y === head.y)) {
+        playTone(240, 0.25);
+        showToast("Game Over! Score: " + snakeScore + " — Restarting...");
+        resetSnakeGame();
+        return;
+      }
+
+      snakeBody.unshift(head);
+      if (head.x === snakeFood.x && head.y === snakeFood.y) {
+        snakeScore += 10;
+        document.getElementById('game-score-pill').textContent = 'Score: ' + snakeScore;
+        playTone(880, 0.08);
+        spawnSnakeFood();
+      } else {
+        snakeBody.pop();
+      }
+      drawSnakeFrame();
+    }
+
+    function drawSnakeFrame() {
+      const c = document.getElementById('snake-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const cell = 20;
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      for (let i = 0; i <= 14; i++) {
+        ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, 280); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(280, i * cell); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#ff4ecd';
+      ctx.shadowColor = '#ff4ecd';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(snakeFood.x * cell + 10, snakeFood.y * cell + 10, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      snakeBody.forEach((seg, idx) => {
+        ctx.fillStyle = idx === 0 ? '#00f59b' : '#00e5ff';
+        ctx.shadowColor = idx === 0 ? '#00f59b' : '#00e5ff';
+        ctx.shadowBlur = idx === 0 ? 12 : 6;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(seg.x * cell + 2, seg.y * cell + 2, cell - 4, cell - 4, 6);
+        else ctx.rect(seg.x * cell + 2, seg.y * cell + 2, cell - 4, cell - 4);
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+    }
+
+    (function initSnakeTouch() {
+      const sc = document.getElementById('snake-canvas');
+      let sx = 0, sy = 0;
+      sc.addEventListener('touchstart', (e) => {
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      sc.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+        if (Math.abs(dx) > Math.abs(dy)) setSnakeDir(dx > 0 ? 1 : -1, 0);
+        else setSnakeDir(0, dy > 0 ? 1 : -1);
+      });
+    })();
+
+    let tttCells = Array(9).fill('');
+    let tttOver = false;
+    let tttWins = 0;
+
+    function resetTTT() {
+      tttCells = Array(9).fill('');
+      tttOver = false;
+      document.getElementById('ttt-status').textContent = 'Aapki Baari (X)';
+      document.getElementById('game-score-pill').textContent = 'Wins: ' + tttWins;
+      renderTTT();
+    }
+
+    function renderTTT(winCombo = []) {
+      const board = document.getElementById('ttt-board');
+      board.innerHTML = '';
+      tttCells.forEach((val, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ttt-cell ' + (val === 'X' ? 'x' : (val === 'O' ? 'o' : '')) + (winCombo.includes(i) ? ' win' : '');
+        btn.textContent = val;
+        btn.onclick = () => playTTTMove(i);
+        board.appendChild(btn);
+      });
+    }
+
+    function checkTTTWinner(b) {
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (const [a, c, d] of lines) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], combo: [a, c, d] };
+      }
+      if (!b.includes('')) return { winner: 'DRAW', combo: [] };
+      return null;
+    }
+
+    function playTTTMove(idx) {
+      if (tttOver || tttCells[idx]) return;
+      tttCells[idx] = 'X';
+      playTone(720, 0.08);
+      let res = checkTTTWinner(tttCells);
+      if (res) { finishTTT(res); return; }
+
+      const empty = tttCells.map((v, i) => v === '' ? i : -1).filter(i => i !== -1);
+      let botIdx = empty[Math.floor(Math.random() * empty.length)];
+      for (const testSym of ['O', 'X']) {
+        for (const cand of empty) {
+          const copy = [...tttCells];
+          copy[cand] = testSym;
+          if (checkTTTWinner(copy)?.winner === testSym) { botIdx = cand; break; }
+        }
+      }
+      if (botIdx !== undefined) tttCells[botIdx] = 'O';
+      res = checkTTTWinner(tttCells);
+      if (res) { finishTTT(res); return; }
+      renderTTT();
+    }
+
+    function finishTTT(res) {
+      tttOver = true;
+      renderTTT(res.combo);
+      if (res.winner === 'X') {
+        tttWins++;
+        document.getElementById('game-score-pill').textContent = 'Wins: ' + tttWins;
+        document.getElementById('ttt-status').textContent = '🎉 Aap Jeet Gaye!';
+        playTone(980, 0.18);
+        launchConfettiBurst();
+      } else if (res.winner === 'O') {
+        document.getElementById('ttt-status').textContent = 'Bot Jeet Gaya! Dobara Try Karo';
+      } else {
+        document.getElementById('ttt-status').textContent = 'Match Draw!';
+      }
+    }
 
     // ================= PHONE INDEXEDDB PERMANENT BACKUP =================
     const VaultLocalDB = (() => {
@@ -1747,15 +2735,13 @@
             const store = tx.objectStore('msgs');
             const idx = store.index('room');
             const req = idx.getAllKeys(room);
-            req.onsuccess = () => {
-              (req.result || []).forEach(k => store.delete(k));
-            };
+            req.onsuccess = () => { (req.result || []).forEach(k => store.delete(k)); };
           } catch {}
         }
       };
     })();
 
-    // ================= SILENT AUTO-RECONNECT ON MOBILE NETWORK SWITCH =================
+    // ================= SILENT AUTO-RECONNECT =================
     socket.on('connect', () => {
       if (currentRoom && lastJoinCreds) {
         socket.emit('join_vault', {
@@ -1764,38 +2750,6 @@
           pin: lastJoinCreds.pin,
           isReconnect: true
         });
-      }
-    });
-
-    // ================= PHONE HARDWARE BACK BUTTON HANDLER =================
-    function pushUiHistory(tag) {
-      try { history.pushState({ ui: tag, ts: Date.now() }, ''); } catch {}
-    }
-
-    window.addEventListener('popstate', () => {
-      if (!document.getElementById('viewer-modal').classList.contains('hidden')) {
-        closeViewerModal();
-        return;
-      }
-      if (!document.getElementById('recorder-modal').classList.contains('hidden')) {
-        closeVideoRecorder();
-        return;
-      }
-      if (!document.getElementById('action-backdrop').classList.contains('hidden')) {
-        closeActionSheet();
-        return;
-      }
-      if (document.getElementById('emoji-sticker-tray').classList.contains('open')) {
-        closeEmojiTray();
-        return;
-      }
-      if (document.getElementById('filter-panel').classList.contains('open')) {
-        toggleFilterPanel();
-        return;
-      }
-      if (!document.getElementById('chat-screen').classList.contains('hidden')) {
-        pushUiHistory('chat-guard');
-        showToast("Calculator par jaane ke liye upar ← Back button dabao");
       }
     });
 
@@ -1834,103 +2788,22 @@
       });
     })();
 
-    // ================= AUTO-REMOVE PERMISSION BOX + ANIMATED CONFIRMATION =================
-    function onMediaPermissionGrantedUI(showAnimBanner = true) {
-      mediaPermGranted = true;
-      const card = document.getElementById('perm-card');
-      const animPill = document.getElementById('perm-granted-anim');
-      const joinBtn = document.getElementById('join-btn');
-
-      if (card && !card.classList.contains('hidden')) {
-        card.classList.add('removing');
-        setTimeout(() => card.classList.add('hidden'), 430);
-      }
-
-      if (animPill && showAnimBanner) {
-        animPill.classList.remove('hidden');
-        playTone(880, 0.12);
-        setTimeout(() => playTone(1120, 0.14), 110);
-      }
-
-      if (joinBtn) {
-        joinBtn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Enter Private Room';
-      }
-    }
-
-    function updatePermCardDenied(msg) {
-      const card = document.getElementById('perm-card');
-      const txt = document.getElementById('perm-status-text');
-      card.classList.remove('hidden', 'removing');
-      card.classList.add('denied');
-      txt.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${msg}`;
-    }
-
-    async function checkExistingPermissionsSilently() {
-      if (!navigator.permissions || !navigator.permissions.query) return;
-      try {
-        const [cam, mic] = await Promise.all([
-          navigator.permissions.query({ name: 'camera' }),
-          navigator.permissions.query({ name: 'microphone' })
-        ]);
-        if (cam.state === 'granted' && mic.state === 'granted') {
-          onMediaPermissionGrantedUI(true);
-        }
-      } catch {}
-    }
-
+    // ================= ON-DEMAND MEDIA ERROR EXPLANATION (CALL / RECORDER ONLY) =================
     function explainMediaError(err) {
       if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         return "HTTPS zaroori hai! Phone par Camera/Mic sirf https:// link (ngrok / Render) par chalta hai.";
       }
       const name = err?.name || '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        return "Camera/Mic permission Blocked hai! Browser address bar ke lock icon se Allow karo.";
+        return "Camera/Mic permission Allow karo (browser ke lock icon mein check karo).";
       }
       if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
         return "Is device par Camera ya Microphone nahi mila.";
       }
       if (name === 'NotReadableError' || name === 'TrackStartError') {
-        return "Camera/Mic kisi dusre app mein busy hai. Baaki apps band karke try karo.";
+        return "Camera/Mic kisi dusre app mein busy hai.";
       }
       return "Camera/Mic start nahi ho paya (" + (name || "Error") + ").";
-    }
-
-    async function requestPreLoginPermissions() {
-      const errBox = document.getElementById('login-error');
-      errBox.textContent = "";
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        const msg = explainMediaError({});
-        updatePermCardDenied('HTTPS Link Chahiye');
-        errBox.textContent = msg;
-        mediaPermGranted = false;
-        return false;
-      }
-
-      try {
-        document.getElementById('perm-status-text').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Allow Popup Check Karo...';
-        const testStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        testStream.getTracks().forEach(t => t.stop());
-        onMediaPermissionGrantedUI(true);
-        await requestNotifPermission();
-        return true;
-      } catch (err) {
-        if (err?.name === 'NotFoundError') {
-          try {
-            const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-            audioOnly.getTracks().forEach(t => t.stop());
-            onMediaPermissionGrantedUI(true);
-            return true;
-          } catch (e2) {
-            err = e2;
-          }
-        }
-        mediaPermGranted = false;
-        const msg = explainMediaError(err);
-        updatePermCardDenied('Permission Denied');
-        errBox.textContent = msg;
-        return false;
-      }
     }
 
     // ================= SERVICE WORKER & NOTIFICATIONS =================
@@ -1993,9 +2866,11 @@
       ['calc-screen', 'login-screen', 'chat-screen'].forEach(s => {
         document.getElementById(s).classList.toggle('hidden', s !== id);
       });
-      if (id === 'login-screen') {
-        checkExistingPermissionsSilently();
-      }
+    }
+
+    function openSecretVaultEasy() {
+      playTone(760, 0.1);
+      showScreen('login-screen');
     }
 
     function formatBytes(bytes) {
@@ -2047,10 +2922,13 @@
       }
     }
 
-    // ================= 1. CALCULATOR LOGIC (TAP + KEYBOARD BOTH) =================
+    // ================= 1. CALCULATOR LOGIC =================
     let calcStr = "";
     function updateCalcUI(res = null) {
-      document.getElementById('calc-val').textContent = res !== null ? res : (calcStr || "0");
+      const valEl = document.getElementById('calc-val');
+      valEl.textContent = res !== null ? res : (calcStr || "0");
+      valEl.style.transform = 'scale(1.03)';
+      setTimeout(() => { valEl.style.transform = 'scale(1)'; }, 90);
     }
     function calcAdd(ch) { calcStr += ch; updateCalcUI(); }
     function calcClear() { calcStr = ""; document.getElementById('calc-expr').textContent = ""; updateCalcUI("0"); }
@@ -2075,8 +2953,17 @@
     }
 
     document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('game-modal').classList.contains('hidden') && activeGameTab === 'snake') {
+        if (e.key === 'ArrowUp') { e.preventDefault(); setSnakeDir(0, -1); return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); setSnakeDir(0, 1); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setSnakeDir(-1, 0); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); setSnakeDir(1, 0); return; }
+      }
+
       const calcVisible = !document.getElementById('calc-screen').classList.contains('hidden');
-      if (!calcVisible) return;
+      const modalOpen = !document.getElementById('invite-modal').classList.contains('hidden')
+        || !document.getElementById('game-modal').classList.contains('hidden');
+      if (!calcVisible || modalOpen) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (/^[0-9+\-*/.%()]$/.test(e.key)) {
@@ -2094,13 +2981,12 @@
       }
     });
 
-    // ================= 2. ROOM JOIN & LEAVE (CHAT NEVER AUTO-DELETES) =================
-    async function joinVault() {
+    // ================= 2. SIMPLE NORMAL ROOM JOIN (NO PERMISSION POPUP ON LOGIN) =================
+    function joinVault() {
       const name = document.getElementById('inp-name').value.trim();
       const room = document.getElementById('inp-room').value.trim();
       const pin = document.getElementById('inp-pin').value.trim();
       const errBox = document.getElementById('login-error');
-      const btn = document.getElementById('join-btn');
       errBox.textContent = "";
 
       if (!name) {
@@ -2112,19 +2998,6 @@
         return;
       }
 
-      if (!mediaPermGranted) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking Permissions...';
-        const ok = await requestPreLoginPermissions();
-        btn.disabled = false;
-        btn.innerHTML = mediaPermGranted
-          ? '<i class="fa-solid fa-lock-open"></i> Enter Private Room'
-          : '<i class="fa-solid fa-lock-open"></i> Allow & Enter Room';
-        if (!ok) return;
-      } else {
-        requestNotifPermission();
-      }
-
       lastJoinCreds = { name, room, pin };
       socket.emit('join_vault', { name, room, pin, isReconnect: false });
     }
@@ -2133,6 +3006,8 @@
       endCall(true);
       closeVideoRecorder();
       closeViewerModal();
+      closeGameModal();
+      closeInviteModal();
       socket.emit('leave_vault');
       cancelReply();
       cancelEdit();
@@ -2175,9 +3050,8 @@
         unseenIncomingIds.clear();
         renderedMsgIds.clear();
         messageStore.clear();
-        addSystemNote("WhatsApp Mode ON • Jab tak manually Delete na karo, SMS safe rahenge");
+        addSystemNote("Permanent Chat ON • Jab tak manually Delete na karo, SMS safe rahenge");
 
-        // Phone ke local IndexedDB backup se purani chat load karo
         const cached = await VaultLocalDB.getAll(data.room);
         for (const item of cached) {
           if (item._type === 'text') renderIncomingOrHistoryMessage({ ...item, fromHistory: true }, false);
@@ -2190,7 +3064,7 @@
       pushUiHistory('chat-guard');
     });
 
-    // ================= 3. SEEN INDICATOR ENGINE (NO AUTO-DELETE) =================
+    // ================= 3. SEEN INDICATOR ENGINE =================
     function checkAndMarkSeen() {
       const chatVisible = !document.getElementById('chat-screen').classList.contains('hidden');
       if (chatVisible && document.visibilityState === 'visible' && !isBlurred && unseenIncomingIds.size > 0) {
@@ -2242,9 +3116,9 @@
       } else {
         partnerOnline = false;
         dot.classList.remove('live');
-        nameEl.textContent = "Waiting for Partner...";
+        nameEl.textContent = "Waiting...";
         avatarEl.textContent = "?";
-        statusEl.textContent = "Offline • Messages safe rahenge";
+        statusEl.textContent = "Offline";
         statusEl.className = "partner-status";
       }
     });
@@ -2416,7 +3290,7 @@
       if (!info || info.kind !== 'text') return;
       try {
         await navigator.clipboard.writeText(info.text);
-        showToast("Message copy ho gaya!");
+        showToast("✅ Message copy ho gaya!");
       } catch {
         const ta = document.createElement('textarea');
         ta.value = info.text;
@@ -2424,7 +3298,7 @@
         ta.select();
         document.execCommand('copy');
         ta.remove();
-        showToast("Message copy ho gaya!");
+        showToast("✅ Message copy ho gaya!");
       }
     }
 
@@ -2897,7 +3771,7 @@
 
     socket.on('receive_file', (data) => renderIncomingOrHistoryFile(data, true));
 
-    // ================= 11. PHOTO VIEWER MODAL (TOP BACK BAR + BACK BUTTON SAFE) =================
+    // ================= 11. PHOTO VIEWER MODAL =================
     function closeViewerModal() {
       const modal = document.getElementById('viewer-modal');
       if (modal.classList.contains('hidden')) return;
@@ -2907,9 +3781,7 @@
     }
 
     function handleViewerBackdropClick(e) {
-      if (e.target.id === 'modal-media-container') {
-        closeViewerModal();
-      }
+      if (e.target.id === 'modal-media-container') closeViewerModal();
     }
 
     function openNormalImageModal(src, fileName) {
@@ -2930,13 +3802,9 @@
       pushUiHistory('viewer');
     }
 
-    // ================= 12. IN-APP LIVE VIDEO RECORDER =================
+    // ================= 12. IN-APP LIVE VIDEO RECORDER (ASKS PERMISSION ONLY HERE) =================
     function pickSupportedVideoMime() {
-      const candidates = [
-        'video/webm;codecs=vp8,opus',
-        'video/webm',
-        'video/mp4'
-      ];
+      const candidates = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
       if (typeof MediaRecorder === 'undefined') return '';
       for (const m of candidates) {
         if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
@@ -3030,11 +3898,7 @@
         return;
       }
       recFacing = recFacing === 'user' ? 'environment' : 'user';
-      try {
-        await startRecorderCamera();
-      } catch {
-        showToast("Camera flip nahi ho paya");
-      }
+      try { await startRecorderCamera(); } catch { showToast("Camera flip nahi ho paya"); }
     }
 
     function toggleVideoRecording() {
@@ -3046,17 +3910,11 @@
 
       recChunks = [];
       recordedMime = pickSupportedVideoMime() || 'video/webm';
-      const options = {
-        videoBitsPerSecond: 1200000,
-        audioBitsPerSecond: 64000
-      };
+      const options = { videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 };
       if (recordedMime) options.mimeType = recordedMime;
 
-      try {
-        mediaRecorder = new MediaRecorder(recStream, options);
-      } catch {
-        mediaRecorder = new MediaRecorder(recStream);
-      }
+      try { mediaRecorder = new MediaRecorder(recStream, options); }
+      catch { mediaRecorder = new MediaRecorder(recStream); }
 
       mediaRecorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) recChunks.push(e.data);
@@ -3067,10 +3925,7 @@
         document.getElementById('rec-dot').classList.remove('blinking');
         stopRecorderCamera();
 
-        if (recChunks.length === 0) {
-          retakeVideo();
-          return;
-        }
+        if (recChunks.length === 0) { retakeVideo(); return; }
 
         const finalMime = (mediaRecorder.mimeType || recordedMime || 'video/webm').split(';')[0];
         recordedMime = finalMime;
@@ -3107,12 +3962,8 @@
 
     async function retakeVideo() {
       resetRecorderUI();
-      try {
-        await startRecorderCamera();
-      } catch (err) {
-        showToast(explainMediaError(err));
-        closeVideoRecorder();
-      }
+      try { await startRecorderCamera(); }
+      catch (err) { showToast(explainMediaError(err)); closeVideoRecorder(); }
     }
 
     function sendRecordedVideo() {
@@ -3174,6 +4025,8 @@
     function triggerPanic() {
       endCall(true);
       closeVideoRecorder();
+      closeGameModal();
+      closeInviteModal();
       socket.emit('leave_vault');
       window.location.replace(PANIC_REDIRECT_URL);
     }
@@ -3339,7 +4192,7 @@
       return processedStream;
     }
 
-    // ================= 15. WEBRTC VOICE & VIDEO CALL =================
+    // ================= 15. WEBRTC VOICE & VIDEO CALL (ASKS PERMISSION ONLY ON CALL) =================
     function createPeerConnection() {
       const pc = new RTCPeerConnection(rtcConfig);
       pc.onicecandidate = (e) => {
