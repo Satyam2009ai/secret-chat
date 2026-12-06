@@ -3,7 +3,7 @@ import json
 import time
 import uuid
 import sqlite3
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from flask import Flask, render_template, request, Response
 from flask_socketio import SocketIO, emit, join_room, leave_room
 
@@ -20,7 +20,6 @@ socketio = SocketIO(
 )
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vault_chat.db')
-IST = timezone(timedelta(hours=5, minutes=30))
 
 # Live online presence & pending knock (messages stay permanently in SQLite)
 active_users = {}      # room_id -> { sid: name }
@@ -71,8 +70,8 @@ def init_db():
 init_db()
 
 
-def now_hhmm_ist():
-    return datetime.now(IST).strftime("%I:%M %p").lstrip("0")
+def now_hhmm():
+    return datetime.now().strftime("%I:%M %p").lstrip("0")
 
 
 def broadcast_room_status(room_id):
@@ -187,6 +186,7 @@ def handle_join(data):
         })
         pending_knocks.pop(room_id, None)
 
+    # Permanent SQLite chat history send karo (auto-delete kabhi nahi hoga)
     with get_db() as conn:
         rows = conn.execute(
             "SELECT * FROM messages WHERE room_id = ? ORDER BY ts ASC",
@@ -252,7 +252,7 @@ def handle_message(data):
     sender_name = active_users[room_id].get(sid, 'Partner')
     sender_key = sender_name.lower()
     msg_id = uuid.uuid4().hex[:12]
-    t_str = now_hhmm_ist()
+    t_str = now_hhmm()
     now_ts = time.time()
 
     with get_db() as conn:
@@ -295,7 +295,7 @@ def handle_sticker(data):
     sender_name = active_users[room_id].get(sid, 'Partner')
     sender_key = sender_name.lower()
     msg_id = uuid.uuid4().hex[:12]
-    t_str = now_hhmm_ist()
+    t_str = now_hhmm()
     now_ts = time.time()
 
     with get_db() as conn:
@@ -341,7 +341,7 @@ def handle_send_file(data):
     sender_name = active_users[room_id].get(sid, 'Partner')
     sender_key = sender_name.lower()
     file_id = uuid.uuid4().hex[:12]
-    t_str = now_hhmm_ist()
+    t_str = now_hhmm()
     now_ts = time.time()
 
     with get_db() as conn:
